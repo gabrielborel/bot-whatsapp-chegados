@@ -4,7 +4,9 @@ import type { WAMessage, WASocket } from 'baileys';
 
 process.env.PREFIX = '!';
 process.env.OWNER_NUMBER = '5511999998888';
+process.env.ALLOWED_CHATS = '123@g.us, 5511@s.whatsapp.net';
 const { handleMessage } = await import('../src/router.js');
+const { config } = await import('../src/config.js');
 
 const GROUP = '123@g.us';
 let nextUser = 0;
@@ -69,6 +71,36 @@ test('fica em silêncio quando não é com ele', async () => {
   await handleMessage(sock, message('!ping', { key: { fromMe: true } }));
   await handleMessage(sock, message('', { message: { reactionMessage: { text: '!ping' } } }));
   assert.equal(sent.length, 0);
+});
+
+test('trava: conversa fora da lista não recebe resposta e o ID aparece uma vez', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const { sock, sent } = setup();
+  Object.assign(sock, { groupMetadata: async () => ({ subject: 'Família' }) });
+  await handleMessage(sock, message('!ping', { key: { remoteJid: '999@g.us' } }));
+  await handleMessage(sock, message('!ping', { key: { remoteJid: '999@g.us' } }));
+  await handleMessage(sock, message('!ping', { key: { remoteJid: '5522@s.whatsapp.net', participant: undefined } }));
+  assert.equal(sent.length, 0);
+  const output = log.mock.calls.map((call) => String(call.arguments[0])).join('\n');
+  assert.equal(output.match(/Família/g)?.length, 1);
+  assert.match(output, /ALLOWED_CHATS=123@g\.us,5511@s\.whatsapp\.net,999@g\.us/);
+});
+
+test('trava: lista vazia bloqueia tudo e * libera tudo', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  const saved = [...config.allowedChats];
+  t.after(() => {
+    config.allowedChats.clear();
+    for (const id of saved) config.allowedChats.add(id);
+  });
+  const { sock, sent } = setup();
+  Object.assign(sock, { groupMetadata: async () => { throw new Error('offline'); } });
+  config.allowedChats.clear();
+  await handleMessage(sock, message('!ping'));
+  assert.equal(sent.length, 0);
+  config.allowedChats.add('*');
+  await handleMessage(sock, message('!ping', { key: { remoteJid: '777@g.us' } }));
+  assert.equal(sent.length, 1);
 });
 
 test('cooldown vale por usuário', async () => {

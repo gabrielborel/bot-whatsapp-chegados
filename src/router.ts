@@ -1,4 +1,4 @@
-import { isJidStatusBroadcast, jidDecode, toNumber, type WAMessage, type WASocket } from 'baileys';
+import { isJidGroup, isJidStatusBroadcast, jidDecode, toNumber, type WAMessage, type WASocket } from 'baileys';
 import { findCommand } from './commands/index.js';
 import { config } from './config.js';
 import { createContext, getText } from './context.js';
@@ -8,6 +8,9 @@ const DEFAULT_COOLDOWN_MS = 3_000;
 
 /** senderId → momento em que a pessoa pode usar outro comando. */
 const blockedUntil = new Map<string, number>();
+
+/** Conversas bloqueadas que já foram mostradas no terminal. */
+const loggedChats = new Set<string>();
 
 export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<void> {
   const text = getText(msg).trim();
@@ -23,6 +26,11 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   const command = commandName ? findCommand(commandName) : undefined;
   if (!commandName || !command) return;
 
+  if (!config.allowedChats.has('*') && !config.allowedChats.has(chatId)) {
+    await logBlockedChat(sock, chatId);
+    return;
+  }
+
   const ctx = createContext(sock, msg, { text, commandName, args });
   if (!ctx || !takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS)) return;
 
@@ -31,6 +39,20 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
     return;
   }
   await command.run(ctx);
+}
+
+/** Mostra o ID uma vez, para dar para copiar para o .env. Não responde na conversa. */
+async function logBlockedChat(sock: WASocket, chatId: string): Promise<void> {
+  if (loggedChats.has(chatId)) return;
+  loggedChats.add(chatId);
+
+  let label = 'uma conversa privada';
+  if (isJidGroup(chatId)) {
+    const name = await sock.groupMetadata(chatId).then((group) => group.subject, () => 'sem nome');
+    label = `o grupo "${name}"`;
+  }
+  console.log(`🔒 Ignorei um comando: ${label} não está liberado. Para liberar, ponha no .env e reinicie:`);
+  console.log(`   ALLOWED_CHATS=${[...config.allowedChats, chatId].join(',')}`);
 }
 
 function takeTurn(senderId: string, cooldownMs: number): boolean {

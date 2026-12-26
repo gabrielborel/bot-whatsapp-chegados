@@ -6,4 +6,6 @@ export const config = {
   prefix: process.env.PREFIX?.trim() || '!',
   phoneNumber: digits(process.env.PHONE_NUMBER),
   ownerNumber: digits(process.env.OWNER_NUMBER),
+  /** IDs das conversas onde o bot responde. Vazio: nenhuma. `*`: todas. */
+  allowedChats: new Set((process.env.ALLOWED_CHATS ?? '').split(',').map((id) => id.trim()).filter(Boolean)),
 };
