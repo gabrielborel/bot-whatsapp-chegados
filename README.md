@@ -1,12 +1,12 @@
 # whatsapp-bot
 
-Bot de zoeira para grupos de WhatsApp. Por enquanto ele conecta e responde a `!ping` e `!menu`.
+Bot de zoeira para grupos de WhatsApp. Tem um cassino com moeda de mentira.
 
 > **Use um chip secundário.** O bot usa a [Baileys](https://github.com/WhiskeySockets/Baileys), que não é oficial e viola os termos do WhatsApp. O número pode ser banido.
 
 ## Rodar
 
-Precisa de Node 20 ou mais novo.
+Precisa de Node 22.13 ou mais novo (`node -v` mostra a sua versão). Se aparecer um aviso de que o SQLite é experimental, pode ignorar.
 
 ```bash
 npm install
@@ -34,6 +34,23 @@ A sessão fica em `auth/`, então não precisa parear de novo ao reiniciar. **N�
 
 `npm run dev` reinicia a cada arquivo salvo. Para deixar rodando, use `npm run build` e `npm start`.
 
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `!ping` | Vê se o bot está vivo |
+| `!menu` | Lista os comandos |
+| `!daily` | Pega 500 moedas, uma vez por dia |
+| `!saldo` | Mostra o saldo |
+| `!ricos` | Top 10 do grupo |
+| `!moeda 100 cara` | Cara ou coroa, paga 2x |
+| `!slot 100` | Três iguais pagam de 5x a 40x, dois iguais devolvem a aposta |
+| `!aviator 100 2.5` | Paga 2.5x se o avião passar desse ponto |
+
+Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A aposta mínima é 10, e dá para apostar `tudo`. As moedas não valem dinheiro.
+
+Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `data/`.
+
 ## Criar um comando
 
 1. Crie `src/commands/nome.ts` exportando um `Command` (veja `ping.ts`).
@@ -50,7 +67,6 @@ O `!menu` atualiza sozinho.
 
 ## Próximas fases
 
-1. Economia: `!daily`, `!saldo`, `!pix`, `!ricos` (SQLite)
-2. Cassino: `!coinflip`, `!roleta`, `!aviator` (só moeda de mentira)
-3. Zoeira: `!rank`, `!quanto`
-4. Hospedagem 24/7
+1. Zoeira: `!rank`, `!quanto`
+2. `!pix` entre membros e roleta
+3. Hospedagem 24/7

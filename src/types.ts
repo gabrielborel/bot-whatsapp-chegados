@@ -5,8 +5,10 @@ export interface Context {
   msg: WAMessage;
   /** Grupo ou conversa privada onde a mensagem chegou. */
   chatId: string;
-  /** Quem mandou. Pode ser um LID (`...@lid`) em vez do número. */
+  /** Quem mandou. É o LID (`...@lid`) sempre que o WhatsApp informa, senão o número. */
   senderId: string;
+  /** Nome do perfil de quem mandou. Pode vir vazio. */
+  senderName: string;
   isGroup: boolean;
   /** Texto original, com prefixo e maiúsculas preservadas. */
   text: string;
@@ -20,6 +22,8 @@ export interface Context {
 export interface Command {
   name: string;
   aliases?: string[];
+  /** Argumentos mostrados no menu, como `<valor>`. */
+  usage?: string;
   description: string;
   groupOnly?: boolean;
   /** Tempo que o usuário espera após este comando. Padrão: 3s. */

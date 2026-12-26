@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { WAMessage, WASocket } from 'baileys';
 
 process.env.PREFIX = '!';
+process.env.DATABASE_PATH = ':memory:';
 process.env.OWNER_NUMBER = '5511999998888';
 process.env.ALLOWED_CHATS = '123@g.us, 5511@s.whatsapp.net';
 const { handleMessage } = await import('../src/router.js');
