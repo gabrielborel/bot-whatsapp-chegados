@@ -7,6 +7,7 @@ import makeWASocket, {
 import { pino } from 'pino';
 import qrcode from 'qrcode-terminal';
 import { config } from './config.js';
+import { cachedMetadata, forgetGroup } from './members.js';
 import { handleMessage } from './router.js';
 
 const MAX_RETRY_MS = 60_000;
@@ -36,6 +37,7 @@ export async function startBot(): Promise<void> {
       browser: Browsers.ubuntu('Chrome'),
       markOnlineOnConnect: false,
       syncFullHistory: false,
+      cachedGroupMetadata: cachedMetadata,
     });
     let codeRequested = false;
 
@@ -75,6 +77,9 @@ export async function startBot(): Promise<void> {
         setTimeout(connect, delay);
       }
     });
+
+    sock.ev.on('group-participants.update', ({ id }) => forgetGroup(id));
+    sock.ev.on('groups.update', (groups) => groups.forEach(({ id }) => forgetGroup(id)));
 
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
       if (type !== 'notify') return;

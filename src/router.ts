@@ -1,7 +1,9 @@
-import { isJidGroup, isJidStatusBroadcast, jidDecode, toNumber, type WAMessage, type WASocket } from 'baileys';
+import { isJidGroup, isJidStatusBroadcast, toNumber, type WAMessage, type WASocket } from 'baileys';
 import { findCommand } from './commands/index.js';
 import { config } from './config.js';
 import { createContext, getText } from './context.js';
+import { store } from './db.js';
+import { getMembers, ownerIsBot } from './members.js';
 
 const MAX_AGE_MS = 30_000;
 const DEFAULT_COOLDOWN_MS = 3_000;
@@ -14,7 +16,7 @@ const loggedChats = new Set<string>();
 
 export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<void> {
   const text = getText(msg).trim();
-  if (!text.startsWith(config.prefix)) return;
+  if (!config.prefixes.has(text.charAt(0))) return;
 
   const chatId = msg.key.remoteJid;
   if (!chatId || isJidStatusBroadcast(chatId)) return;
@@ -22,9 +24,10 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   // Ao reconectar, o WhatsApp entrega o que ficou pendente. Não responde a isso.
   if (Date.now() - toNumber(msg.messageTimestamp) * 1000 > MAX_AGE_MS) return;
 
-  const [commandName, ...args] = text.slice(config.prefix.length).trim().toLowerCase().split(/\s+/);
-  const command = commandName ? findCommand(commandName) : undefined;
-  if (!commandName || !command) return;
+  const [typedName = '', ...args] = text.slice(1).trim().toLowerCase().split(/\s+/);
+  const commandName = withoutAccents(typedName);
+  const command = findCommand(commandName);
+  if (!command) return;
 
   if (!config.allowedChats.has('*') && !config.allowedChats.has(chatId)) {
     await logBlockedChat(sock, chatId);
@@ -32,10 +35,16 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   }
 
   const ctx = createContext(sock, msg, { text, commandName, args });
-  if (!ctx || !takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS)) return;
+  if (!ctx) return;
+  if (ctx.isGroup) ctx.senderId = await toLid(sock, chatId, ctx.senderId);
+  if (!takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS)) return;
 
   if (command.groupOnly && !ctx.isGroup) {
     await ctx.reply('Esse comando só funciona em grupo.');
+    return;
+  }
+  if (command.category === 'zoeira' && ctx.isGroup && !store.jokesEnabled(chatId)) {
+    await ctx.reply('😇 A zoeira está desligada neste grupo.');
     return;
   }
   await command.run(ctx);
@@ -55,6 +64,15 @@ async function logBlockedChat(sock: WASocket, chatId: string): Promise<void> {
   console.log(`   ALLOWED_CHATS=${[...config.allowedChats, chatId].join(',')}`);
 }
 
+/** Quando a mensagem só traz o número, procura o LID da pessoa no grupo, para ela não ter dois saldos. */
+async function toLid(sock: WASocket, chatId: string, senderId: string): Promise<string> {
+  if (senderId.endsWith('@lid')) return senderId;
+  const members = await getMembers(sock, chatId).catch(() => undefined);
+  return members?.find(senderId)?.id ?? senderId;
+}
+
+const withoutAccents = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '');
+
 function takeTurn(senderId: string, cooldownMs: number): boolean {
   const now = Date.now();
   if ((blockedUntil.get(senderId) ?? 0) > now) return false;
@@ -64,14 +82,4 @@ function takeTurn(senderId: string, cooldownMs: number): boolean {
   }
   blockedUntil.set(senderId, now + cooldownMs);
   return true;
-}
-
-function ownerIsBot(sock: WASocket): boolean {
-  const botNumber = jidDecode(sock.user?.id)?.user;
-  return Boolean(botNumber && config.ownerNumber) && withoutNinthDigit(botNumber!) === withoutNinthDigit(config.ownerNumber);
-}
-
-/** Muitos celulares brasileiros aparecem no WhatsApp sem o 9 na frente. */
-function withoutNinthDigit(phone: string): string {
-  return phone.replace(/^(55\d{2})9(\d{8})$/, '$1$2');
 }

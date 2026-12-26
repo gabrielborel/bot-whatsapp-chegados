@@ -51,8 +51,7 @@ test('menu, aliases e maiúsculas', async () => {
   const { sock, sent } = setup();
   for (const text of ['!menu', '!help', '! AJUDA']) await handleMessage(sock, message(text));
   assert.equal(sent.length, 3);
-  assert.match(sent[0]!.text, /\*!ping\*/);
-  assert.match(sent[0]!.text, /\*!menu\*/);
+  assert.match(sent[0]!.text, /Zoeira[^]*!perfil[^]*Cassino[^]*!slot[^]*Geral[^]*!ping/);
 });
 
 test('lê mensagem temporária e legenda de foto', async () => {

@@ -5,6 +5,7 @@ import type { Command } from '../types.js';
 export const daily: Command = {
   name: 'daily',
   description: `pega ${coins(DAILY_REWARD)} por dia`,
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     store.getUser(ctx.chatId, ctx.senderId, ctx.senderName);
@@ -20,6 +21,7 @@ export const daily: Command = {
 export const saldo: Command = {
   name: 'saldo',
   description: 'vê quanto você tem',
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     const { balance } = store.getUser(ctx.chatId, ctx.senderId, ctx.senderName);
@@ -30,6 +32,7 @@ export const saldo: Command = {
 export const ricos: Command = {
   name: 'ricos',
   description: 'top 10 do grupo',
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     store.getUser(ctx.chatId, ctx.senderId, ctx.senderName);

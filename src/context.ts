@@ -1,5 +1,12 @@
 import { extractMessageContent, isJidGroup, isLidUser, jidNormalizedUser, type WAMessage, type WASocket } from 'baileys';
+import { isBot } from './members.js';
 import type { Context } from './types.js';
+
+/** Dados de quem foi marcado e da mensagem respondida. */
+function getContextInfo(msg: WAMessage) {
+  const content = extractMessageContent(msg.message);
+  return (content?.extendedTextMessage ?? content?.imageMessage ?? content?.videoMessage)?.contextInfo;
+}
 
 /** Texto da mensagem ou legenda da mídia. Também lê mensagens temporárias. */
 export function getText(msg: WAMessage): string {
@@ -31,6 +38,9 @@ export function createContext(
   const sender = ids.find((id) => isLidUser(id ?? undefined)) ?? ids.find(Boolean);
   if (!sender) return;
 
+  const info = getContextInfo(msg);
+  const quoted = info?.quotedMessage ? info.participant : undefined;
+
   return {
     ...parsed,
     sock,
@@ -39,8 +49,10 @@ export function createContext(
     senderId: jidNormalizedUser(sender),
     senderName: [...(msg.pushName ?? '').replace(/\s+/g, ' ').trim()].slice(0, 25).join(''),
     isGroup,
-    reply: async (text) => {
-      await sock.sendMessage(chatId, { text }, { quoted: msg });
+    mentioned: [...new Set(info?.mentionedJid ?? [])],
+    quotedSender: quoted && !isBot(sock, quoted) ? quoted : undefined,
+    reply: async (text, mentions) => {
+      await sock.sendMessage(chatId, { text, mentions }, { quoted: msg });
     },
   };
 }

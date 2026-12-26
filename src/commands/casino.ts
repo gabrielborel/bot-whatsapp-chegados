@@ -25,6 +25,7 @@ export const moeda: Command = {
   name: 'moeda',
   usage: '<valor> <cara|coroa>',
   description: 'cara ou coroa, paga 2x',
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     const [value, side] = ctx.args;
@@ -43,6 +44,7 @@ export const slot: Command = {
   name: 'slot',
   usage: '<valor>',
   description: 'caça-níquel, paga até 40x',
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     const [value] = ctx.args;
@@ -60,6 +62,7 @@ export const aviator: Command = {
   name: 'aviator',
   usage: '<valor> <multiplicador>',
   description: 'saca antes do avião cair',
+  category: 'cassino',
   groupOnly: true,
   async run(ctx) {
     const [value, targetInput] = ctx.args;

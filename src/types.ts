@@ -1,5 +1,7 @@
 import type { WAMessage, WASocket } from 'baileys';
 
+export type Category = 'zoeira' | 'cassino' | 'geral';
+
 export interface Context {
   sock: WASocket;
   msg: WAMessage;
@@ -12,11 +14,16 @@ export interface Context {
   isGroup: boolean;
   /** Texto original, com prefixo e maiúsculas preservadas. */
   text: string;
-  /** Nome digitado, em minúsculas (pode ser um alias). */
+  /** Nome digitado, em minúsculas e sem acento (pode ser um alias). */
   commandName: string;
   /** Argumentos em minúsculas. */
   args: string[];
-  reply(text: string): Promise<void>;
+  /** IDs das pessoas marcadas, na ordem. */
+  mentioned: string[];
+  /** Autor da mensagem respondida, se o comando foi uma resposta a alguém (não ao bot). */
+  quotedSender?: string;
+  /** Para marcar alguém, o texto precisa ter `@id` e o ID completo ir em `mentions`. */
+  reply(text: string, mentions?: string[]): Promise<void>;
 }
 
 export interface Command {
@@ -25,7 +32,10 @@ export interface Command {
   /** Argumentos mostrados no menu, como `<valor>`. */
   usage?: string;
   description: string;
+  category: Category;
   groupOnly?: boolean;
+  /** Não aparece no menu. */
+  hidden?: boolean;
   /** Tempo que o usuário espera após este comando. Padrão: 3s. */
   cooldownMs?: number;
   run(ctx: Context): Promise<void>;

@@ -23,7 +23,7 @@ Na primeira vez aparece um QR code. No celular do bot, abra WhatsApp > Aparelhos
 O bot começa travado: não responde em nenhuma conversa até você liberar.
 
 1. Copie `.env.example` para `.env`.
-2. Com o bot rodando, mande `!ping` no grupo. Ele não responde, mas mostra no terminal a linha `ALLOWED_CHATS=...` com o ID do grupo.
+2. Com o bot rodando, mande `/ping` no grupo. Ele não responde, mas mostra no terminal a linha `ALLOWED_CHATS=...` com o ID do grupo.
 3. Cole essa linha no `.env` no lugar da que já existe, pare com Ctrl+C e rode de novo.
 
 Para liberar todos os grupos e o privado, use `ALLOWED_CHATS=*`. Só faça isso com um chip do próprio bot.
@@ -36,16 +36,42 @@ A sessão fica em `auth/`, então não precisa parear de novo ao reiniciar. **N�
 
 ## Comandos
 
+Funcionam com `/` ou `!`, com ou sem acento. No grupo, `/menu` mostra tudo.
+
+**Zoeira**
+
 | Comando | O que faz |
 |---|---|
-| `!ping` | Vê se o bot está vivo |
-| `!menu` | Lista os comandos |
-| `!daily` | Pega 500 moedas, uma vez por dia |
-| `!saldo` | Mostra o saldo |
-| `!ricos` | Top 10 do grupo |
-| `!moeda 100 cara` | Cara ou coroa, paga 2x |
-| `!slot 100` | Três iguais pagam de 5x a 40x, dois iguais devolvem a aposta |
-| `!aviator 100 2.5` | Paga 2.5x se o avião passar desse ponto |
+| `/gay` | O mais gay do grupo hoje |
+| `/gay @fulano`, `/gay eu` | A porcentagem da pessoa. Também vale respondendo a uma mensagem dela |
+| `/rankgay` | Top 5 do dia |
+| `/medidores` | Todos os medidores: corno, gado, mito, pinguço... |
+| `/perfil`, `/perfil @fulano` | Moedas, estatísticas do cassino e seis porcentagens do dia |
+| `/ship @fulano @ciclana` | Compatibilidade do casal |
+| `/casal` | Casal do dia |
+| `/chance de eu ficar rico` | A chance de algo acontecer |
+| `/quem é o mais atrasado?` | Aponta alguém do grupo |
+
+O resultado dos medidores fica fixo no dia e muda no seguinte.
+
+**Cassino** (moeda de mentira)
+
+| Comando | O que faz |
+|---|---|
+| `/daily` | Pega 500 moedas, uma vez por dia |
+| `/saldo` | Mostra o saldo |
+| `/ricos` | Top 10 do grupo |
+| `/moeda 100 cara` | Cara ou coroa, paga 2x |
+| `/slot 100` | Três iguais pagam de 5x a 40x, dois iguais devolvem a aposta |
+| `/aviator 100 2.5` | Paga 2.5x se o avião passar desse ponto |
+
+**Geral**
+
+| Comando | O que faz |
+|---|---|
+| `/mefora`, `/mevolta` | Sai dos sorteios e medidores, ou volta |
+| `/zoeira off`, `/zoeira on` | Admin do grupo desliga ou liga a zoeira |
+| `/ping` | Vê se o bot está vivo |
 
 Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A aposta mínima é 10, e dá para apostar `tudo`. As moedas não valem dinheiro.
 
@@ -56,17 +82,16 @@ Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `
 1. Crie `src/commands/nome.ts` exportando um `Command` (veja `ping.ts`).
 2. Adicione na lista de `src/commands/index.ts`.
 
-O `!menu` atualiza sozinho.
+O `/menu` atualiza sozinho. Para criar um medidor, basta uma linha em `src/meters.ts`.
 
 ## Se der problema
 
 - Não responde nada: confira se o grupo está em `ALLOWED_CHATS` e se você reiniciou o bot depois de mudar o `.env`.
+- `/` não funciona, só `!`: seu `.env` é antigo. Troque para `PREFIX=/!` e reinicie.
 - Só testar com o próprio número do bot: preencha `OWNER_NUMBER` com esse número. Sem isso, ele ignora o que ele mesmo manda.
 - Não respondeu ao segundo comando: cada pessoa espera 3 segundos entre um comando e outro.
 - Ver os logs da Baileys: rode com `LOG_LEVEL=debug`.
 
-## Próximas fases
+## Próximas etapas
 
-1. Zoeira: `!rank`, `!quanto`
-2. `!pix` entre membros e roleta
-3. Hospedagem 24/7
+Veja o [ROADMAP.md](ROADMAP.md).
