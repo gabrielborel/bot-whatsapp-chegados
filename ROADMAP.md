@@ -24,6 +24,9 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
 - [x] **6. Utilidades e moderação**
   - `/niver`, `/lembrete`, `/lista` de presença, `/afk`, `/enquete`, `/marcar`
   - `/bemvindo`, `/regras`, `/antilink`, `/antiflood`, `/adv`, `/ban`, `/mute`, `/bloqcmd` (o bot precisa ser admin)
-- [ ] **7. Rodar 24/7:** chip próprio, servidor, reinício automático e backup de `data/`
+- [ ] **7. Rodar 24/7**
+  - [x] Serviço com reinício automático e backup diário (`deploy/`)
+  - [ ] Chip próprio
+  - [ ] Escolher a máquina e instalar
 
 Fora do roteiro: baixar vídeo e música (quebra toda hora e tem problema de direito autoral) e repostar mensagem apagada (privacidade).

@@ -3,6 +3,7 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
   useMultiFileAuthState,
+  type WASocket,
 } from 'baileys';
 import { pino } from 'pino';
 import qrcode from 'qrcode-terminal';
@@ -22,10 +23,17 @@ const FATAL: Record<number, string> = {
   [DisconnectReason.connectionReplaced]: 'O bot foi aberto em outro lugar com a mesma sessão. Deixe só um rodando.',
 };
 
-export async function startBot(): Promise<void> {
+/** O serviço em `deploy/` não reinicia o bot quando ele sai com este código. */
+const FATAL_EXIT_CODE = 2;
+/** Tempo para o Baileys terminar de gravar a sessão no disco. */
+const SAVE_MS = 1_000;
+
+export async function startBot(): Promise<{ stop(): Promise<void> }> {
   // Lida uma vez só: reler do disco ao reconectar poderia pegar um arquivo ainda não salvo.
   const { state, saveCreds } = await useMultiFileAuthState('auth');
   let failures = 0;
+  let current: WASocket | undefined;
+  let stopping = false;
 
   async function connect(): Promise<void> {
     // Um pareamento que não terminou deixa `me` preenchido, e o login seguinte falharia.
@@ -41,6 +49,7 @@ export async function startBot(): Promise<void> {
       syncFullHistory: false,
       cachedGroupMetadata: cachedMetadata,
     });
+    current = sock;
     let codeRequested = false;
 
     sock.ev.on('creds.update', saveCreds);
@@ -69,11 +78,12 @@ export async function startBot(): Promise<void> {
 
       if (connection === 'close') {
         setSchedulerSocket(undefined);
+        if (stopping) return;
         const status = statusOf(lastDisconnect?.error);
         const fatal = status === undefined ? undefined : FATAL[status];
         if (fatal) {
           console.error(`❌ ${fatal}`);
-          process.exit(1);
+          process.exit(FATAL_EXIT_CODE);
         }
         // 515 é normal: o WhatsApp pede para reabrir a conexão logo após parear.
         const delay = status === DisconnectReason.restartRequired ? 0 : Math.min(1_000 * 2 ** failures++, MAX_RETRY_MS);
@@ -103,6 +113,13 @@ export async function startBot(): Promise<void> {
   }
 
   await connect();
+  return {
+    async stop() {
+      stopping = true;
+      await current?.end(undefined);
+      await new Promise((resolve) => setTimeout(resolve, SAVE_MS));
+    },
+  };
 }
 
 /** O Baileys usa erros do @hapi/boom, que guardam o código em output.statusCode. */

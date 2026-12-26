@@ -1,4 +1,5 @@
 import type { WASocket } from 'baileys';
+import { dailyBackup } from './backup.js';
 import { config } from './config.js';
 import { daysAgo, store, today } from './db.js';
 import { DAY, HOUR } from './group/time.js';
@@ -78,6 +79,7 @@ async function tick(): Promise<void> {
     if (cleanedOn !== today()) {
       cleanedOn = today();
       store.pruneActivity(daysAgo(ACTIVITY_DAYS_KEPT));
+      dailyBackup(config.databasePath, store.copyTo);
     }
   } catch (error) {
     console.error('Erro nas tarefas agendadas:', error);

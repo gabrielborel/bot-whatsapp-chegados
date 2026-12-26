@@ -169,6 +169,10 @@ Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A a
 
 Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `data/`.
 
+## Deixar ligado 24 horas
+
+O passo a passo está em [deploy/README.md](deploy/README.md): onde rodar, instalação como serviço, atualização e backup.
+
 ## Privacidade
 
 - Nos grupos liberados, o bot conta quantas mensagens cada pessoa manda por dia, para o `/rank`. O texto nunca é guardado.

@@ -289,6 +289,8 @@ export function openStore(path: string) {
     ...socialQueries(db),
     ...activityQueries(db),
     ...groupQueries(db),
+    /** Copia o banco inteiro para um arquivo novo, mesmo com o bot rodando. */
+    copyTo: (path: string): void => void db.prepare('VACUUM INTO ?').run(path),
     close: () => db.close(),
   };
 }
