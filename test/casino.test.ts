@@ -8,7 +8,7 @@ import type { WAMessage, WASocket } from 'baileys';
 process.env.PREFIX = '!';
 process.env.ALLOWED_CHATS = '*';
 process.env.DATABASE_PATH = ':memory:';
-const { flyAviator, parseBet, parseTarget, rng, spinSlot } = await import('../src/casino.js');
+const { flyAviator, parseAmount, parseTarget, rng, spinSlot } = await import('../src/casino.js');
 const { openStore } = await import('../src/db.js');
 const { handleMessage } = await import('../src/router.js');
 
@@ -42,15 +42,17 @@ function setup(t: TestContext) {
   return { say, draw, setTime: (monthDayTime: string) => t.mock.timers.setTime(new Date(`${year}-${monthDayTime}Z`).getTime()) };
 }
 
-test('parseBet', () => {
-  for (const [input, bet] of [['10', 10], ['500', 500], ['1.000', 1000], ['tudo', 1500], ['all', 1500]] as const) {
-    assert.deepEqual(parseBet(input, 1500), { bet });
+test('parseAmount', () => {
+  for (const [input, bet] of [['10', 10], ['500', 500], ['1.000', 1000], ['tudo', 1500], ['all', 1500], ['metade', 750], ['1k', 1000], ['1,5k', 1500], ['1.2k', 1200]] as const) {
+    assert.deepEqual(parseAmount(input, 1500), { amount: bet });
   }
-  for (const input of ['0', '9', '-5', '1.5', 'abc', '1e3', '1501', '99999999999999999999', '']) {
-    assert.ok('error' in parseBet(input, 1500), input);
+  for (const input of ['0', '9', '-5', '1.5', 'abc', '1e3', '1501', '99999999999999999999', '2k', 'k', '1kk', '-1k', '']) {
+    assert.ok('error' in parseAmount(input, 1500), input);
   }
-  assert.ok('error' in parseBet('tudo', 0));
-  assert.ok('error' in parseBet('tudo', 9));
+  assert.ok('error' in parseAmount('tudo', 0));
+  assert.ok('error' in parseAmount('tudo', 9));
+  assert.ok('error' in parseAmount('metade', 1, 1));
+  assert.deepEqual(parseAmount('1', 5, 1), { amount: 1 });
 });
 
 test('parseTarget', () => {
@@ -95,7 +97,7 @@ test('daily: uma vez por dia, virando à meia-noite de Brasília', async (t) => 
   setTime('12-27T02:59:00');
   assert.match((await say('!daily'))!, /já pegou/);
   setTime('12-27T03:00:00');
-  assert.match((await say('!daily'))!, /2\.000 moedas/);
+  assert.match((await say('!daily'))!, /600 moedas[^]*2 dias seguidos[^]*2\.100 moedas/);
 });
 
 test('moeda, slot e aviator acertam o saldo', async (t) => {
@@ -118,9 +120,8 @@ test('moeda, slot e aviator acertam o saldo', async (t) => {
 test('comando errado não mexe no saldo', async (t) => {
   const { say, draw } = setup(t);
   draw();
-  assert.match((await say('!moeda 100'))!, /!moeda 100 cara/);
-  assert.match((await say('!slot'))!, /!slot 100/);
-  assert.match((await say('!aviator 100'))!, /!aviator 100 2\.5/);
+  assert.match((await say('!moeda 100'))!, /!cara 100/);
+  assert.match((await say('!dnv'))!, /ainda não jogou/);
   assert.match((await say('!aviator 100 1'))!, /1\.01 a 100/);
   assert.match((await say('!slot 5000'))!, /só tem 1\.000/);
   assert.match((await say('!slot -50'))!, /número inteiro/);

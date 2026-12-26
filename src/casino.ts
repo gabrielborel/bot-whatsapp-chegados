@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto';
+import { config } from './config.js';
 
 export const MIN_BET = 10;
+/** Para quem nunca jogou e não digitou o valor. */
+export const DEFAULT_BET = 100;
 export const MIN_TARGET = 101;
 export const MAX_TARGET = 10_000;
 
@@ -10,17 +13,22 @@ export const rng = {
   int: (max: number): number => randomInt(max),
 };
 
-/** Aceita `100`, `1.000`, `tudo` e `all`. */
-export function parseBet(input: string, balance: number): { bet: number } | { error: string } {
-  const all = input === 'tudo' || input === 'all';
-  const isNumber = /^(\d+|\d{1,3}(\.\d{3})+)$/.test(input);
-  if (!all && !isNumber) return { error: 'O valor da aposta tem que ser um número inteiro ou "tudo".' };
+/** Aceita `100`, `1.000`, `1k`, `2,5k`, `metade` e `tudo`. */
+export function parseAmount(input: string, balance: number, min = MIN_BET): { amount: number } | { error: string } {
+  const amount = readAmount(input, balance);
+  if (amount === undefined) return { error: 'O valor tem que ser um número inteiro, *1k*, *metade* ou *tudo*.' };
+  if (balance < min) return { error: `Você tá quebrado 💸 Manda *${config.prefix}trabalhar* pra levantar uma grana.` };
+  if (amount < min) return { error: `O mínimo é ${coins(min)}.` };
+  if (amount > balance) return { error: `Você só tem ${coins(balance)}.` };
+  return { amount };
+}
 
-  const bet = all ? balance : Number(input.replaceAll('.', ''));
-  if (balance < MIN_BET) return { error: 'Você tá quebrado 💸 Volta amanhã e pega o daily.' };
-  if (bet < MIN_BET) return { error: `A aposta mínima é ${coins(MIN_BET)}.` };
-  if (bet > balance) return { error: `Você só tem ${coins(balance)}.` };
-  return { bet };
+function readAmount(input: string, balance: number): number | undefined {
+  if (input === 'tudo' || input === 'all') return balance;
+  if (input === 'metade') return Math.floor(balance / 2);
+  if (/^(\d+|\d{1,3}(\.\d{3})+)$/.test(input)) return Number(input.replaceAll('.', ''));
+  const thousands = /^(\d+(?:[.,]\d)?)k$/.exec(input);
+  return thousands ? Math.round(Number(thousands[1]!.replace(',', '.')) * 1000) : undefined;
 }
 
 /** Lê `2`, `2x`, `2.5` ou `2,5` e devolve centésimos (250), para não errar conta com decimal. */
@@ -57,6 +65,6 @@ export function flyAviator(): number {
   return Math.min(Math.max(crash, 100), 100_000);
 }
 
-export const coins = (amount: number): string => `${amount.toLocaleString('pt-BR')} moedas`;
+export const coins = (amount: number): string => `${amount.toLocaleString('pt-BR')} ${amount === 1 ? 'moeda' : 'moedas'}`;
 
 export const formatMultiplier = (hundredths: number): string => `${(hundredths / 100).toFixed(2)}x`;

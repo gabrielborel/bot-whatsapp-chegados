@@ -3,64 +3,13 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test, type TestContext } from 'node:test';
-import type { GroupParticipant, WAMessage, WASocket } from 'baileys';
+import { test } from 'node:test';
+import { BOT, PEOPLE, setup } from './helpers.js';
 
-process.env.PREFIX = '/!';
-process.env.ALLOWED_CHATS = '*';
-process.env.DATABASE_PATH = ':memory:';
 const { rng } = await import('../src/casino.js');
 const { openStore } = await import('../src/db.js');
-const { handleMessage } = await import('../src/router.js');
 const { forgetGroup } = await import('../src/members.js');
 const { meters } = await import('../src/meters.js');
-
-const PEOPLE: GroupParticipant[] = [
-  { id: '1@lid', phoneNumber: '5511@s.whatsapp.net', admin: 'admin' },
-  { id: '2@lid', phoneNumber: '5522@s.whatsapp.net' },
-  { id: '3@lid', phoneNumber: '5533@s.whatsapp.net' },
-  { id: '4@lid', phoneNumber: '5544@s.whatsapp.net' },
-  { id: '9@lid', phoneNumber: '5599@s.whatsapp.net' },
-];
-const BOT = '9@lid';
-
-let nextGroup = 0;
-
-function setup(t: TestContext, participants = PEOPLE) {
-  // Um ano por teste: o cooldown é compartilhado, então o relógio não pode voltar.
-  const year = 2030 + ++nextGroup;
-  t.mock.timers.enable({ apis: ['Date'], now: new Date(`${year}-12-26T15:00:00Z`) });
-  const chat = `${nextGroup}@g.us`;
-  const sent: { text: string; mentions: string[] }[] = [];
-  let fetches = 0;
-  const sock = {
-    user: { id: '5599:3@s.whatsapp.net', lid: '9:3@lid' },
-    groupMetadata: async () => {
-      fetches++;
-      return { id: chat, subject: 'Teste', participants };
-    },
-    sendMessage: async (_: string, content: { text: string; mentions?: string[] }) => {
-      sent.push({ text: content.text, mentions: content.mentions ?? [] });
-    },
-  } as unknown as WASocket;
-
-  async function say(text: string, options: { from?: object; contextInfo?: object } = {}) {
-    t.mock.timers.setTime(Date.now() + 5_000);
-    const before = sent.length;
-    await handleMessage(sock, {
-      key: { remoteJid: chat, participant: '1@lid', id: 'x', ...options.from },
-      message: { extendedTextMessage: { text, contextInfo: options.contextInfo } },
-      pushName: 'Ana',
-      messageTimestamp: Math.floor(Date.now() / 1000),
-    } as WAMessage);
-    assert.equal(sent.length, before + 1, `${text} deveria ter uma resposta`);
-    const reply = sent[before]!;
-    for (const jid of reply.mentions) assert.ok(reply.text.includes(`@${jid.split('@')[0]}`), 'toda menção aparece no texto');
-    return reply;
-  }
-  const tagging = (text: string, ...jids: string[]) => say(text, { contextInfo: { mentionedJid: jids } });
-  return { say, tagging, chat, sock, fetches: () => fetches, setTime: (value: string) => t.mock.timers.setTime(new Date(`${year}-${value}Z`).getTime()) };
-}
 
 test('medidor: fixo no dia, e /gay é o primeiro do /rankgay', async (t) => {
   const { say, setTime, fetches } = setup(t);
@@ -187,7 +136,7 @@ test('/menu e as categorias', async (t) => {
   const { text } = await say('/menu');
   assert.match(text, /\/gay  \/rankgay[^]*\/perfil[^]*\/slot[^]*\/menu zoeira/);
   assert.doesNotMatch(text, /corno/);
-  assert.match((await say('/menu cassino')).text, /\*\/aviator <valor> <multiplicador>\*/);
+  assert.match((await say('/menu cassino')).text, /\*\/aviator \[valor\] \[multiplicador\]\*/);
 });
 
 test('quem entra no grupo aparece depois que o cache é limpo', async (t) => {
@@ -206,12 +155,13 @@ test('banco da versão anterior migra sem perder saldo', () => {
     const old = new DatabaseSync(path);
     old.exec(`CREATE TABLE users (group_id TEXT NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL,
       balance INTEGER NOT NULL CHECK (balance >= 0), last_daily TEXT, PRIMARY KEY (group_id, user_id));
-      INSERT INTO users VALUES ('g', 'u', 'Ana', 4321, '2026-12-26')`);
+      INSERT INTO users VALUES ('g', 'u', 'Ana', 4321, '2026-12-26'), ('g', 'v', 'Bia', 10, '2026-12-26')`);
     old.close();
     for (let i = 0; i < 2; i++) {
       const store = openStore(path);
       assert.deepEqual({ ...store.getStats('g', 'u') }, { balance: 4321, games: 0, wins: 0, best_win: 0, position: 1 });
       assert.equal(store.claimDaily('g', 'u', new Date('2026-12-26T15:00:00Z')), undefined);
+      if (i === 1) assert.deepEqual({ ...store.claimDaily('g', 'v', new Date('2026-12-27T15:00:00Z')) }, { balance: 610, streak: 2, reward: 600 });
       store.close();
     }
   } finally {

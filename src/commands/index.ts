@@ -1,6 +1,7 @@
 import type { Command } from '../types.js';
-import { aviator, moeda, slot } from './casino.js';
-import { daily, ricos, saldo } from './economy.js';
+import { aviator, cara, cassino, coroa, dnv, moeda, slot } from './casino.js';
+import { aceitar, duelo, recusar } from './duel.js';
+import { daily, pix, ricos, saldo, trabalhar } from './economy.js';
 import { casal, chance, medidores, mefora, meterCommands, mevolta, quem, ship, zoeira } from './fun.js';
 import { menu } from './menu.js';
 import { ping } from './ping.js';
@@ -15,12 +16,21 @@ export const commands: Command[] = [
   casal,
   chance,
   quem,
-  daily,
-  saldo,
-  ricos,
+  cassino,
+  cara,
+  coroa,
   moeda,
   slot,
   aviator,
+  dnv,
+  duelo,
+  aceitar,
+  recusar,
+  saldo,
+  daily,
+  trabalhar,
+  pix,
+  ricos,
   menu,
   ping,
   mefora,

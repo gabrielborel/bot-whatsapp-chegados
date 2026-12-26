@@ -16,8 +16,8 @@ function setup(botId = '5511777776666:3@s.whatsapp.net') {
   const sent: { to: string; text: string; quoted: unknown }[] = [];
   const sock = {
     user: { id: botId },
-    sendMessage: async (to: string, content: { text: string }, options: { quoted: unknown }) => {
-      sent.push({ to, text: content.text, quoted: options.quoted });
+    sendMessage: async (to: string, content: { text?: string; react?: { text: string } }, options?: { quoted: unknown }) => {
+      sent.push({ to, text: content.text ?? content.react!.text, quoted: options?.quoted });
     },
   } as unknown as WASocket;
   return { sock, sent };
@@ -103,14 +103,13 @@ test('trava: lista vazia bloqueia tudo e * libera tudo', async (t) => {
   assert.equal(sent.length, 1);
 });
 
-test('cooldown vale por usuário', async () => {
+test('cooldown vale por usuário e avisa com ⏳ uma vez só', async () => {
   const { sock, sent } = setup();
   const ana = { participant: 'ana@lid' };
-  await handleMessage(sock, message('!ping', { key: ana }));
-  await handleMessage(sock, message('!ping', { key: ana }));
-  assert.equal(sent.length, 1);
+  for (let i = 0; i < 4; i++) await handleMessage(sock, message('!ping', { key: ana }));
+  assert.deepEqual(sent.map(({ text }) => text.slice(0, 4)), ['pong', '⏳']);
   await handleMessage(sock, message('!ping', { key: { participant: 'bia@lid' } }));
-  assert.equal(sent.length, 2);
+  assert.equal(sent.length, 3);
 });
 
 test('aceita o próprio número se ele for o do dono, com ou sem o nono dígito', async () => {

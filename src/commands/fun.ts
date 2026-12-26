@@ -15,7 +15,7 @@ export function targetOf(ctx: Context): string | undefined {
 }
 
 /** Motivo para a pessoa não entrar na brincadeira, se houver. */
-function refusal(member: Member | undefined): string | undefined {
+export function refusal(member: Member | undefined): string | undefined {
   if (!member) return NOT_FOUND;
   if (member.isBot) return 'Me deixa fora disso, eu sou só o bot 🤖';
   if (member.hidden) return `Essa pessoa pediu pra ficar fora da zoeira. Pra voltar, ela manda *${config.prefix}mevolta*.`;

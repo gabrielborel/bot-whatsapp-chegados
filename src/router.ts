@@ -8,8 +8,8 @@ import { getMembers, ownerIsBot } from './members.js';
 const MAX_AGE_MS = 30_000;
 const DEFAULT_COOLDOWN_MS = 3_000;
 
-/** senderId → momento em que a pessoa pode usar outro comando. */
-const blockedUntil = new Map<string, number>();
+/** senderId → quando a pessoa pode usar outro comando, e se ela já recebeu o ⏳. */
+const cooldowns = new Map<string, { until: number; warned: boolean }>();
 
 /** Conversas bloqueadas que já foram mostradas no terminal. */
 const loggedChats = new Set<string>();
@@ -37,7 +37,9 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   const ctx = createContext(sock, msg, { text, commandName, args });
   if (!ctx) return;
   if (ctx.isGroup) ctx.senderId = await toLid(sock, chatId, ctx.senderId);
-  if (!takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS)) return;
+  const turn = takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS);
+  if (turn === 'warn') await sock.sendMessage(chatId, { react: { text: '⏳', key: msg.key } });
+  if (turn !== 'go') return;
 
   if (command.groupOnly && !ctx.isGroup) {
     await ctx.reply('Esse comando só funciona em grupo.');
@@ -73,13 +75,19 @@ async function toLid(sock: WASocket, chatId: string, senderId: string): Promise<
 
 const withoutAccents = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '');
 
-function takeTurn(senderId: string, cooldownMs: number): boolean {
+/** `warn` sai uma vez por espera, para quem insiste não fazer o bot mandar mais mensagens. */
+function takeTurn(senderId: string, cooldownMs: number): 'go' | 'warn' | 'ignore' {
   const now = Date.now();
-  if ((blockedUntil.get(senderId) ?? 0) > now) return false;
-
-  if (blockedUntil.size > 1_000) {
-    for (const [id, until] of blockedUntil) if (until <= now) blockedUntil.delete(id);
+  const current = cooldowns.get(senderId);
+  if (current && current.until > now) {
+    if (current.warned) return 'ignore';
+    current.warned = true;
+    return 'warn';
   }
-  blockedUntil.set(senderId, now + cooldownMs);
-  return true;
+
+  if (cooldowns.size > 1_000) {
+    for (const [id, { until }] of cooldowns) if (until <= now) cooldowns.delete(id);
+  }
+  cooldowns.set(senderId, { until: now + cooldownMs, warned: false });
+  return 'go';
 }

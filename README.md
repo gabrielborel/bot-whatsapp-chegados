@@ -58,12 +58,18 @@ O resultado dos medidores fica fixo no dia e muda no seguinte.
 
 | Comando | O que faz |
 |---|---|
-| `/daily` | Pega 500 moedas, uma vez por dia |
-| `/saldo` | Mostra o saldo |
-| `/ricos` | Top 10 do grupo |
-| `/moeda 100 cara` | Cara ou coroa, paga 2x |
+| `/cassino` | Saldo e todos os jogos, com exemplos prontos |
+| `/cara 100`, `/coroa 100` | Cara ou coroa, paga 2x |
 | `/slot 100` | Três iguais pagam de 5x a 40x, dois iguais devolvem a aposta |
-| `/aviator 100 2.5` | Paga 2.5x se o avião passar desse ponto |
+| `/aviator 100 2.5` | Paga 2.5x se o avião passar desse ponto. Sem o número, usa 2x |
+| `/dnv` | Repete a última jogada |
+| `/duelo @fulano 100` | A pessoa tem 2 minutos para mandar `/aceitar` ou `/recusar`. O vencedor leva tudo |
+| `/daily` | 500 moedas por dia, com mais 100 a cada dia seguido, até 1.000 |
+| `/trabalhar` | De 50 a 200 moedas, uma vez por hora |
+| `/pix @fulano 100` | Manda moedas para alguém |
+| `/saldo`, `/ricos` | Seu saldo e o top 10 do grupo |
+
+O valor pode ser `100`, `1k`, `metade` ou `tudo`. Sem valor, repete a última aposta.
 
 **Geral**
 
@@ -73,7 +79,7 @@ O resultado dos medidores fica fixo no dia e muda no seguinte.
 | `/zoeira off`, `/zoeira on` | Admin do grupo desliga ou liga a zoeira |
 | `/ping` | Vê se o bot está vivo |
 
-Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A aposta mínima é 10, e dá para apostar `tudo`. As moedas não valem dinheiro.
+Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A aposta mínima é 10. As moedas não valem dinheiro.
 
 Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `data/`.
 
@@ -89,7 +95,7 @@ O `/menu` atualiza sozinho. Para criar um medidor, basta uma linha em `src/meter
 - Não responde nada: confira se o grupo está em `ALLOWED_CHATS` e se você reiniciou o bot depois de mudar o `.env`.
 - `/` não funciona, só `!`: seu `.env` é antigo. Troque para `PREFIX=/!` e reinicie.
 - Só testar com o próprio número do bot: preencha `OWNER_NUMBER` com esse número. Sem isso, ele ignora o que ele mesmo manda.
-- Não respondeu ao segundo comando: cada pessoa espera 3 segundos entre um comando e outro.
+- Reagiu com ⏳ em vez de responder: cada pessoa espera 3 segundos entre um comando e outro.
 - Ver os logs da Baileys: rode com `LOG_LEVEL=debug`.
 
 ## Próximas etapas

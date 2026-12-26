@@ -4,7 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.js';
 
 export const INITIAL_BALANCE = 1_000;
+/** O daily começa aqui e sobe `DAILY_STEP` por dia seguido, até `DAILY_MAX`. */
 export const DAILY_REWARD = 500;
+export const DAILY_STEP = 100;
+export const DAILY_MAX = 1_000;
+export const WORK_INTERVAL_MS = 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
 export interface User {
   name: string;
@@ -34,20 +39,32 @@ const MIGRATIONS = [
     group_id TEXT PRIMARY KEY,
     jokes_on INTEGER NOT NULL
   )`,
+  `ALTER TABLE users ADD COLUMN streak INTEGER NOT NULL DEFAULT 0;
+  UPDATE users SET streak = 1 WHERE last_daily IS NOT NULL;
+  ALTER TABLE users ADD COLUMN last_work INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN last_play TEXT`,
 ];
 
 function migrate(db: DatabaseSync): void {
   const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
   for (let i = version; i < MIGRATIONS.length; i++) {
-    db.exec('BEGIN');
-    try {
+    transaction(db, () => {
       db.exec(MIGRATIONS[i]!);
       db.exec(`PRAGMA user_version = ${i + 1}`);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    });
+  }
+}
+
+/** Ou tudo acontece, ou nada. */
+function transaction<T>(db: DatabaseSync, run: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const result = run();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
   }
 }
 
@@ -58,6 +75,13 @@ export interface Stats {
   best_win: number;
   /** 1 é a pessoa mais rica do grupo. */
   position: number;
+}
+
+/** Última jogada, para o `/dnv` e para a aposta sem valor. */
+export interface LastPlay {
+  game: string;
+  bet: number;
+  option: string;
 }
 
 export function openStore(path: string) {
@@ -71,9 +95,12 @@ export function openStore(path: string) {
     RETURNING name, balance
   `);
   const daily = db.prepare(`
-    UPDATE users SET balance = balance + ${DAILY_REWARD}, last_daily = :day
+    UPDATE users SET
+      streak = CASE WHEN last_daily = :yesterday THEN streak + 1 ELSE 1 END,
+      balance = balance + MIN(${DAILY_MAX}, ${DAILY_REWARD} + CASE WHEN last_daily = :yesterday THEN streak * ${DAILY_STEP} ELSE 0 END),
+      last_daily = :day
     WHERE group_id = :group AND user_id = :user AND last_daily IS NOT :day
-    RETURNING balance
+    RETURNING balance, streak
   `);
   const settle = db.prepare(`
     UPDATE users SET
@@ -85,13 +112,24 @@ export function openStore(path: string) {
     RETURNING balance
   `);
   const top = db.prepare(`
-    SELECT name, balance FROM users WHERE group_id = ? ORDER BY balance DESC, name LIMIT ?
+    SELECT user_id, name, balance FROM users WHERE group_id = ? ORDER BY balance DESC, name LIMIT ?
   `);
   const stats = db.prepare(`
     SELECT balance, games, wins, best_win,
       (SELECT COUNT(*) + 1 FROM users other WHERE other.group_id = me.group_id AND other.balance > me.balance) AS position
     FROM users me WHERE group_id = ? AND user_id = ?
   `);
+  const lastWork = db.prepare('SELECT last_work FROM users WHERE group_id = ? AND user_id = ?');
+  const setWork = db.prepare(`
+    UPDATE users SET balance = balance + :pay, last_work = :now WHERE group_id = :group AND user_id = :user RETURNING balance
+  `);
+  const add = db.prepare(`
+    UPDATE users SET balance = balance + :amount
+    WHERE group_id = :group AND user_id = :user AND balance + :amount >= 0
+    RETURNING balance
+  `);
+  const lastPlay = db.prepare('SELECT last_play FROM users WHERE group_id = ? AND user_id = ?');
+  const setLastPlay = db.prepare('UPDATE users SET last_play = ? WHERE group_id = ? AND user_id = ?');
   const hide = db.prepare('UPDATE users SET hidden = ? WHERE group_id = ? AND user_id = ?');
   const hiddenIds = db.prepare('SELECT user_id FROM users WHERE group_id = ? AND hidden = 1');
   const jokes = db.prepare('SELECT jokes_on FROM groups WHERE group_id = ?');
@@ -100,23 +138,55 @@ export function openStore(path: string) {
     ON CONFLICT DO UPDATE SET jokes_on = excluded.jokes_on
   `);
 
+  function settleBet(group: string, user: string, bet: number, payout: number): number {
+    const balance = balanceOf(settle.get({ group, user, bet, payout }));
+    if (balance === undefined) throw new Error('Aposta maior que o saldo');
+    return balance;
+  }
+
   return {
     /** Busca a pessoa. Na primeira vez, cria com o saldo inicial. */
     getUser(group: string, user: string, name: string): User {
       return upsert.get(group, user, name) as unknown as User;
     },
-    /** Devolve o saldo novo, ou `undefined` se já pegou hoje. */
-    claimDaily(group: string, user: string, now = new Date()): number | undefined {
-      return balanceOf(daily.get({ group, user, day: today(now) }));
+    /** `undefined` se já pegou hoje. */
+    claimDaily(group: string, user: string, now = new Date()) {
+      const yesterday = today(new Date(now.getTime() - DAY_MS));
+      const row = daily.get({ group, user, day: today(now), yesterday }) as { balance: number; streak: number } | undefined;
+      return row && { ...row, reward: Math.min(DAILY_MAX, DAILY_REWARD + (row.streak - 1) * DAILY_STEP) };
+    },
+    /** Paga o trabalho, ou diz quanto falta para o próximo. */
+    work(group: string, user: string, pay: number, now = Date.now()): { balance: number } | { waitMs: number } {
+      const last = (lastWork.get(group, user) as { last_work: number } | undefined)?.last_work ?? 0;
+      const waitMs = last + WORK_INTERVAL_MS - now;
+      return waitMs > 0 ? { waitMs } : { balance: balanceOf(setWork.get({ group, user, pay, now }))! };
+    },
+    /** Devolve o saldo novo de quem mandou. */
+    transfer(group: string, from: string, to: string, amount: number): number {
+      return transaction(db, () => {
+        const balance = balanceOf(add.get({ group, user: from, amount: -amount }));
+        if (balance === undefined || !add.get({ group, user: to, amount })) throw new Error('Transferência inválida');
+        return balance;
+      });
+    },
+    getLastPlay(group: string, user: string): LastPlay | undefined {
+      const json = lastPlay.get(group, user)?.last_play;
+      return typeof json === 'string' ? (JSON.parse(json) as LastPlay) : undefined;
+    },
+    saveLastPlay(group: string, user: string, play: LastPlay): void {
+      setLastPlay.run(JSON.stringify(play), group, user);
     },
     /** Cobra a aposta e paga o prêmio de uma vez. Devolve o saldo novo. */
-    settleBet(group: string, user: string, bet: number, payout: number): number {
-      const balance = balanceOf(settle.get({ group, user, bet, payout }));
-      if (balance === undefined) throw new Error('Aposta maior que o saldo');
-      return balance;
+    settleBet,
+    /** O vencedor recebe a aposta dos dois. */
+    settleDuel(group: string, winner: string, loser: string, bet: number): void {
+      transaction(db, () => {
+        settleBet(group, loser, bet, 0);
+        settleBet(group, winner, bet, bet * 2);
+      });
     },
-    topUsers(group: string, limit = 10): User[] {
-      return top.all(group, limit) as unknown as User[];
+    topUsers(group: string, limit = 10): (User & { user_id: string })[] {
+      return top.all(group, limit) as unknown as (User & { user_id: string })[];
     },
     /** `undefined` se a pessoa nunca usou o bot neste grupo. */
     getStats(group: string, user: string): Stats | undefined {

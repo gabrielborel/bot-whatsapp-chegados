@@ -3,7 +3,7 @@
 Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que já existem, principalmente o [Zueira Bot](https://zueirabot.com/comandos), e também [Monarcas Bot](https://github.com/erickgustavo2025/monarcas-bot), [M4 BOT](https://github.com/DevM4js/M4-bot-) e [Caipirinha](https://github.com/jocost4/caipirinha). O código e os textos são nossos.
 
 - [x] **1. Zoeira e perfil:** medidores, ranks, `/perfil`, `/ship`, `/casal`, `/chance`, `/quem`
-- [ ] **2. Cassino mais fácil**
+- [x] **2. Cassino mais fácil**
   - `/cassino` com exemplos prontos, `/dnv`, `/cara 100`, `/coroa 100`
   - Aposta sem valor repete a última; aceitar `metade` e `1k`
   - `/trabalhar`, `/daily` com sequência, `/pix @fulano 100`
