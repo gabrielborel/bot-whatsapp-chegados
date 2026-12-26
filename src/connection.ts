@@ -1,0 +1,101 @@
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState,
+} from 'baileys';
+import { pino } from 'pino';
+import qrcode from 'qrcode-terminal';
+import { config } from './config.js';
+import { handleMessage } from './router.js';
+
+const MAX_RETRY_MS = 60_000;
+const logger = pino({ level: process.env.LOG_LEVEL ?? 'silent' });
+
+/** Nestes casos reconectar não resolve: alguém precisa agir. */
+const FATAL: Record<number, string> = {
+  [DisconnectReason.loggedOut]: 'Sessão encerrada. Apague a pasta auth/ e pareie de novo.',
+  [DisconnectReason.forbidden]: 'O WhatsApp recusou o acesso. O número pode ter sido banido.',
+  [DisconnectReason.connectionReplaced]: 'O bot foi aberto em outro lugar com a mesma sessão. Deixe só um rodando.',
+};
+
+export async function startBot(): Promise<void> {
+  // Lida uma vez só: reler do disco ao reconectar poderia pegar um arquivo ainda não salvo.
+  const { state, saveCreds } = await useMultiFileAuthState('auth');
+  let failures = 0;
+
+  async function connect(): Promise<void> {
+    // Um pareamento que não terminou deixa `me` preenchido, e o login seguinte falharia.
+    if (!state.creds.account) state.creds.me = undefined;
+
+    const { version } = await fetchLatestBaileysVersion();
+    const sock = makeWASocket({
+      version,
+      auth: state,
+      logger,
+      browser: Browsers.ubuntu('Chrome'),
+      markOnlineOnConnect: false,
+      syncFullHistory: false,
+    });
+    let codeRequested = false;
+
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
+      if (qr && !config.phoneNumber) {
+        console.log('\nEscaneie em WhatsApp > Aparelhos conectados > Conectar aparelho:\n');
+        qrcode.generate(qr, { small: true });
+      } else if (qr && !codeRequested) {
+        codeRequested = true;
+        try {
+          const code = await sock.requestPairingCode(config.phoneNumber);
+          console.log(`\nCódigo de pareamento: ${code.slice(0, 4)}-${code.slice(4)}`);
+          console.log('Digite em WhatsApp > Aparelhos conectados > Conectar com número de telefone\n');
+        } catch (error) {
+          console.error('Não consegui gerar o código de pareamento:', describe(error));
+          console.error('Confira o PHONE_NUMBER, ou deixe vazio para usar QR code.');
+        }
+      }
+
+      if (connection === 'open') {
+        failures = 0;
+        console.log(`✅ Conectado como ${sock.user?.id}`);
+      }
+
+      if (connection === 'close') {
+        const status = statusOf(lastDisconnect?.error);
+        const fatal = status === undefined ? undefined : FATAL[status];
+        if (fatal) {
+          console.error(`❌ ${fatal}`);
+          process.exit(1);
+        }
+        // 515 é normal: o WhatsApp pede para reabrir a conexão logo após parear.
+        const delay = status === DisconnectReason.restartRequired ? 0 : Math.min(1_000 * 2 ** failures++, MAX_RETRY_MS);
+        console.log(`Conexão caiu (${describe(lastDisconnect?.error)}). Reconectando em ${delay / 1000}s...`);
+        setTimeout(connect, delay);
+      }
+    });
+
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      if (type !== 'notify') return;
+      for (const msg of messages) {
+        try {
+          await handleMessage(sock, msg);
+        } catch (error) {
+          console.error('Erro ao processar mensagem:', error);
+        }
+      }
+    });
+  }
+
+  await connect();
+}
+
+/** O Baileys usa erros do @hapi/boom, que guardam o código em output.statusCode. */
+function statusOf(error: unknown): number | undefined {
+  return (error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : 'sem detalhes';
+}
