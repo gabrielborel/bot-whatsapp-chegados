@@ -1,6 +1,6 @@
 import type { WAMessage, WASocket } from 'baileys';
 
-export type Category = 'zoeira' | 'cassino' | 'jogos' | 'geral';
+export type Category = 'zoeira' | 'cassino' | 'jogos' | 'social' | 'geral';
 
 export interface Context {
   sock: WASocket;
@@ -26,6 +26,8 @@ export interface Context {
   reply(text: string, mentions?: string[]): Promise<void>;
   /** Reage à mensagem com um emoji. */
   react(emoji: string): Promise<void>;
+  /** Enquete em que cada pessoa escolhe uma opção. */
+  poll(question: string, options: string[]): Promise<void>;
 }
 
 export interface Command {
@@ -36,6 +38,8 @@ export interface Command {
   description: string;
   category: Category;
   groupOnly?: boolean;
+  /** Quem pode usar o comando no privado mesmo que a conversa não esteja em `ALLOWED_CHATS`. */
+  allowInPrivate?(userId: string): boolean;
   /** Não aparece no menu. */
   hidden?: boolean;
   /** Tempo que o usuário espera após este comando. Padrão: 3s. */

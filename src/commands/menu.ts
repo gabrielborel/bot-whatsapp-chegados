@@ -6,6 +6,7 @@ const CATEGORIES: Record<Category, string> = {
   zoeira: '🤪 Zoeira',
   cassino: '🎰 Cassino',
   jogos: '🎮 Jogos',
+  social: '💍 Social',
   geral: '⚙️ Geral',
 };
 

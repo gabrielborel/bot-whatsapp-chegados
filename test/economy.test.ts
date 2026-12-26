@@ -100,13 +100,13 @@ test('/duelo: o vencedor leva a aposta', async (t) => {
   const challenge = await tagging('/duelo @2 200', '2@lid');
   assert.match(challenge.text, /\/aceitar/);
   assert.deepEqual([balance(chat, 1), balance(chat, 2)], [1000, 1000], 'nada é cobrado antes de aceitar');
-  assert.match((await say('/aceitar', from(3))).text, /Ninguém te desafiou/);
-  assert.match((await say('/aceitar')).text, /Ninguém te desafiou/, 'quem desafiou não aceita por você');
+  assert.match((await say('/aceitar', from(3))).text, /Nenhum pedido/);
+  assert.match((await say('/aceitar')).text, /Nenhum pedido/, 'quem desafiou não aceita por você');
 
   draw(1);
   assert.deepEqual((await say('/aceitar', from(2))).mentions, ['2@lid', '1@lid']);
   assert.deepEqual([balance(chat, 1), balance(chat, 2)], [800, 1200]);
-  assert.match((await say('/aceitar', from(2))).text, /Ninguém te desafiou/, 'não dá para aceitar duas vezes');
+  assert.match((await say('/aceitar', from(2))).text, /Nenhum pedido/, 'não dá para aceitar duas vezes');
 });
 
 test('/duelo: recusar, cancelar, expirar e saldo que sumiu', async (t) => {
@@ -116,7 +116,7 @@ test('/duelo: recusar, cancelar, expirar e saldo que sumiu', async (t) => {
 
   await tagging('/duelo @2 200', '2@lid');
   assert.match((await say('/recusar')).text, /cancelado/);
-  assert.match((await say('/aceitar', from(2))).text, /Ninguém te desafiou/);
+  assert.match((await say('/aceitar', from(2))).text, /Nenhum pedido/);
 
   await tagging('/duelo @2 200', '2@lid');
   wait(2 * 60_000);
@@ -139,7 +139,7 @@ test('/duelo: desafios inválidos', async (t) => {
   const rich = await say('/duelo @1 1200', { ...from(3), contextInfo: { mentionedJid: ['1@lid'] } });
   assert.match(rich.text, /@1 não tem 1\.200/);
   await tagging('/duelo @2 100', '2@lid');
-  assert.match((await say('/duelo @2 100', { ...from(3), contextInfo: { mentionedJid: ['2@lid'] } })).text, /já tem um desafio/);
+  assert.match((await say('/duelo @2 100', { ...from(3), contextInfo: { mentionedJid: ['2@lid'] } })).text, /já tem um pedido/);
   await say('/mefora', from(4));
   assert.match((await tagging('/duelo @4 100', '4@lid')).text, /pediu pra ficar fora/);
 });

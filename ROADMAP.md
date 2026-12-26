@@ -11,7 +11,7 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
 - [x] **3. Jogos**
   - Cassino: `/roleta`, `/blackjack`, `/raspadinha`, `/corrida`
   - Grupo, valendo moedas: `/forca`, `/quiz`, `/anagrama`, `/velha`, `/ppt`, `/bandeira`, `/matematica`, `/charada`, `/adedonha`, `/rankjogos`
-- [ ] **4. Social**
+- [x] **4. Social**
   - `/casar`, `/divorciar`, `/casais`
   - `/beijar`, `/abracar`, `/tapa`, `/cafune`
   - `/vod`, `/verdade`, `/desafio`, `/eununca`, `/roletarussa`

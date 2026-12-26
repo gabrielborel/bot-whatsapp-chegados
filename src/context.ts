@@ -57,5 +57,8 @@ export function createContext(
     react: async (emoji) => {
       await sock.sendMessage(chatId, { react: { text: emoji, key: msg.key } });
     },
+    poll: async (question, options) => {
+      await sock.sendMessage(chatId, { poll: { name: question, values: options, selectableCount: 1 } });
+    },
   };
 }

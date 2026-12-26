@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.js';
+import { socialQueries } from './social/store.js';
+import { transaction } from './sqlite.js';
 
 export const INITIAL_BALANCE = 1_000;
 /** O daily começa aqui e sobe `DAILY_STEP` por dia seguido, até `DAILY_MAX`. */
@@ -49,6 +51,25 @@ const MIGRATIONS = [
   ALTER TABLE users ADD COLUMN game_wins INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE users ADD COLUMN prize_day TEXT;
   ALTER TABLE users ADD COLUMN prize_coins INTEGER NOT NULL DEFAULT 0`,
+  `CREATE TABLE marriages (
+    group_id TEXT NOT NULL,
+    user_a   TEXT NOT NULL,
+    user_b   TEXT NOT NULL,
+    since    TEXT NOT NULL,
+    PRIMARY KEY (group_id, user_a),
+    UNIQUE (group_id, user_b)
+  );
+  CREATE TABLE secret_draws (
+    group_id TEXT PRIMARY KEY,
+    owner    TEXT NOT NULL,
+    drawn    INTEGER NOT NULL
+  );
+  CREATE TABLE secret_friends (
+    group_id  TEXT NOT NULL,
+    user_id   TEXT NOT NULL,
+    target_id TEXT,
+    PRIMARY KEY (group_id, user_id)
+  )`,
 ];
 
 function migrate(db: DatabaseSync): void {
@@ -58,19 +79,6 @@ function migrate(db: DatabaseSync): void {
       db.exec(MIGRATIONS[i]!);
       db.exec(`PRAGMA user_version = ${i + 1}`);
     });
-  }
-}
-
-/** Ou tudo acontece, ou nada. */
-function transaction<T>(db: DatabaseSync, run: () => T): T {
-  db.exec('BEGIN');
-  try {
-    const result = run();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
   }
 }
 
@@ -249,6 +257,7 @@ export function openStore(path: string) {
     setJokesEnabled(group: string, enabled: boolean): void {
       setJokes.run(group, Number(enabled));
     },
+    ...socialQueries(db),
     close: () => db.close(),
   };
 }

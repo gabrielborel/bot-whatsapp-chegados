@@ -1,4 +1,4 @@
-import { isJidGroup, isJidStatusBroadcast, toNumber, type WAMessage, type WASocket } from 'baileys';
+import { isJidGroup, isJidStatusBroadcast, jidNormalizedUser, toNumber, type WAMessage, type WASocket } from 'baileys';
 import { findCommand } from './commands/index.js';
 import { config } from './config.js';
 import { createContext, getText } from './context.js';
@@ -33,14 +33,17 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   const command = isCommand ? findCommand(commandName) : undefined;
   if (isCommand && !command) return;
 
-  if (!config.allowedChats.has('*') && !config.allowedChats.has(chatId)) {
+  const allowed = config.allowedChats.has('*') || config.allowedChats.has(chatId);
+  const isGroup = Boolean(isJidGroup(chatId));
+  if (!allowed && (isGroup || !command?.allowInPrivate)) {
     await logBlockedChat(sock, chatId);
     return;
   }
 
   const ctx = createContext(sock, msg, { text, commandName, args });
   if (!ctx) return;
-  if (ctx.isGroup) ctx.senderId = await toLid(sock, chatId, ctx.senderId);
+  ctx.senderId = await (isGroup ? toLid(sock, chatId, ctx.senderId) : privateToLid(sock, ctx.senderId));
+  if (!allowed && !command?.allowInPrivate?.(ctx.senderId)) return;
   if (!command) return playMessage(ctx);
 
   const turn = takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS);
@@ -77,6 +80,13 @@ async function toLid(sock: WASocket, chatId: string, senderId: string): Promise<
   if (senderId.endsWith('@lid')) return senderId;
   const members = await getMembers(sock, chatId).catch(() => undefined);
   return members?.find(senderId)?.id ?? senderId;
+}
+
+/** No privado não há lista do grupo, mas o Baileys guarda os pares que já viu. */
+async function privateToLid(sock: WASocket, senderId: string): Promise<string> {
+  if (senderId.endsWith('@lid')) return senderId;
+  const lid = await sock.signalRepository?.lidMapping.getLIDForPN(senderId).catch(() => null);
+  return lid ? jidNormalizedUser(lid) : senderId;
 }
 
 /** `warn` sai uma vez por espera, para quem insiste não fazer o bot mandar mais mensagens. */

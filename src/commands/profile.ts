@@ -4,6 +4,7 @@ import { getMembers, tag } from '../members.js';
 import { fixedRandom, meters, scoreOf, toPercent } from '../meters.js';
 import type { Command } from '../types.js';
 import { targetOf } from './fun.js';
+import { spouseOf, togetherFor } from './marriage.js';
 
 const METERS_SHOWN = 6;
 
@@ -34,6 +35,9 @@ export const perfil: Command = {
     } else {
       lines.push('💤 Ainda não usou o bot');
     }
+
+    const marriage = store.marriageOf(ctx.chatId, member.id);
+    if (marriage) lines.push(`💍 Casamento com ${spouseOf(marriage, member.id).name || 'alguém do grupo'}, ${togetherFor(marriage)}`);
 
     if (!member.hidden) {
       const day = today();

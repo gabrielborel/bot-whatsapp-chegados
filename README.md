@@ -51,6 +51,9 @@ Funcionam com `/` ou `!`, com ou sem acento. No grupo, `/menu` mostra tudo.
 | `/casal` | Casal do dia |
 | `/chance de eu ficar rico` | A chance de algo acontecer |
 | `/quem é o mais atrasado?` | Aponta alguém do grupo |
+| `/beijar @fulano`, `/interacoes` | Beijar, abraçar, dar tapa e outras |
+| `/pergunta vou ficar rico?` | O bot responde sim, não ou talvez |
+| `/piada`, `/cantada`, `/conselho`, `/fato` | Uma frase na hora |
 
 O resultado dos medidores fica fixo no dia e muda no seguinte.
 
@@ -93,12 +96,31 @@ O valor pode ser `100`, `1k`, `metade` ou `tudo`. Sem valor, repete a última ap
 
 As respostas vão sem barra. Roda um jogo por vez em cada grupo. A vitória paga 50 moedas, ou 100 na forca, até 1.000 por pessoa por dia.
 
-O bot só lê mensagens sem barra enquanto há um jogo aberto, e não guarda nenhuma. Para acrescentar perguntas, palavras e charadas, edite `src/games/content.ts`.
+O bot só lê mensagens sem barra enquanto há um jogo aberto, e não guarda nenhuma. Para acrescentar perguntas, palavras e charadas, edite `src/games/content.ts`. Piadas, desafios e interações ficam em `src/social/content.ts`.
+
+**Social**
+
+| Comando | O que faz |
+|---|---|
+| `/casar @fulano` | Pede em casamento. A pessoa responde `/aceito` ou `/recuso` |
+| `/divorciar`, `/casais` | Acaba com o casamento, ou lista todos |
+| `/vod` | Gira a garrafa |
+| `/verdade`, `/desafio` | Para você, ou para quem for marcado |
+| `/eununca` | Enquete de "eu nunca" |
+| `/roletarussa` | Uma bala, seis câmaras |
+| `/amigosecreto` | Abre o sorteio. Depois: `entrar`, `sair`, `sortear` e `cancelar` |
+| `/meuamigo` | No privado do bot, mostra quem você tirou |
+
+O bot só fala no privado com quem está num amigo secreto sorteado e manda `/meuamigo`. As outras conversas privadas seguem a trava `ALLOWED_CHATS`. Se o bot roda no seu número, essas conversas aparecem no seu WhatsApp, e você vê quem cada um tirou.
 
 **Geral**
 
 | Comando | O que faz |
 |---|---|
+| `/aceitar`, `/recusar` | Responde a um duelo ou pedido de casamento |
+| `/sorteio`, `/sorteio 2 pizza` | Sorteia gente do grupo |
+| `/escolher pizza ou sushi` | Decide por você |
+| `/dado`, `/dado 20`, `/numero 1 100` | Dado e número aleatório |
 | `/mefora`, `/mevolta` | Sai dos sorteios e medidores, ou volta |
 | `/zoeira off`, `/zoeira on` | Admin do grupo desliga ou liga a zoeira |
 | `/ping` | Vê se o bot está vivo |

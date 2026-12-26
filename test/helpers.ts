@@ -32,8 +32,8 @@ export function setup(t: TestContext, participants = PEOPLE) {
       fetches++;
       return { id: chat, subject: 'Teste', participants };
     },
-    sendMessage: async (_: string, content: { text?: string; react?: { text: string }; mentions?: string[] }) => {
-      sent.push({ text: content.text ?? content.react!.text, mentions: content.mentions ?? [] });
+    sendMessage: async (_: string, content: { text?: string; react?: { text: string }; poll?: { name: string; values: string[] }; mentions?: string[] }) => {
+      sent.push({ text: content.text ?? content.react?.text ?? [content.poll!.name, ...content.poll!.values].join('\n'), mentions: content.mentions ?? [] });
     },
   } as unknown as WASocket;
 

@@ -40,6 +40,10 @@ export const forgetGroup = (chatId: string | undefined): void => {
   if (chatId) cache.delete(chatId);
 };
 
+/** `undefined` se o bot não está mais no grupo. */
+export const groupName = (sock: WASocket, chatId: string): Promise<string | undefined> =>
+  getMetadata(sock, chatId).then(({ subject }) => subject, () => undefined);
+
 export async function getMembers(sock: WASocket, chatId: string) {
   const { participants } = await getMetadata(sock, chatId);
   const hidden = store.hiddenUsers(chatId);

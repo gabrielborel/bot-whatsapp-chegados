@@ -5,11 +5,31 @@ import { aceitar, duelo, recusar } from './duel.js';
 import { daily, pix, ricos, saldo, trabalhar } from './economy.js';
 import { casal, chance, medidores, mefora, meterCommands, mevolta, quem, ship, zoeira } from './fun.js';
 import { adedonha, anagrama, bandeira, charada, forca, matematica, quiz, rankjogos, velha } from './games.js';
+import { casais, casar, divorciar } from './marriage.js';
 import { menu } from './menu.js';
 import { ping } from './ping.js';
 import { perfil } from './profile.js';
 import { dnv } from './repeat.js';
 import { raspadinha } from './scratch.js';
+import { amigosecreto, meuamigo } from './secret-friend.js';
+import {
+  cantada,
+  conselho,
+  dado,
+  desafio,
+  escolher,
+  eununca,
+  fato,
+  interacoes,
+  interactionCommands,
+  numero,
+  pergunta,
+  piada,
+  roletarussa,
+  sorteio,
+  verdade,
+  vod,
+} from './social.js';
 
 /** Para criar um comando: exporte de um arquivo desta pasta e ponha nesta lista. */
 export const commands: Command[] = [
@@ -20,6 +40,13 @@ export const commands: Command[] = [
   casal,
   chance,
   quem,
+  ...interactionCommands,
+  interacoes,
+  pergunta,
+  piada,
+  cantada,
+  conselho,
+  fato,
   cassino,
   cara,
   coroa,
@@ -34,8 +61,6 @@ export const commands: Command[] = [
   raspadinha,
   dnv,
   duelo,
-  aceitar,
-  recusar,
   saldo,
   daily,
   trabalhar,
@@ -51,7 +76,23 @@ export const commands: Command[] = [
   velha,
   parar,
   rankjogos,
+  casar,
+  divorciar,
+  casais,
+  vod,
+  verdade,
+  desafio,
+  eununca,
+  roletarussa,
+  amigosecreto,
+  meuamigo,
   menu,
+  aceitar,
+  recusar,
+  sorteio,
+  escolher,
+  dado,
+  numero,
   ping,
   mefora,
   mevolta,
