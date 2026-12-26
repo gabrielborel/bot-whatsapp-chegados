@@ -1,6 +1,6 @@
 import type { AnyMessageContent, WAMessage, WASocket } from 'baileys';
 
-export type Category = 'zoeira' | 'cassino' | 'jogos' | 'social' | 'figurinhas' | 'geral';
+export type Category = 'zoeira' | 'cassino' | 'jogos' | 'social' | 'figurinhas' | 'grupo' | 'admin' | 'geral';
 
 export interface Context {
   sock: WASocket;

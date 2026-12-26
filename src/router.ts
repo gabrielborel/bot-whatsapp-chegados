@@ -4,6 +4,8 @@ import { config } from './config.js';
 import { createContext, getText, isRealMessage } from './context.js';
 import { store, today } from './db.js';
 import { isPlaying, playMessage } from './games/engine.js';
+import { checkAfk } from './group/afk.js';
+import { moderate } from './group/moderation.js';
 import { getMembers, ownerIsBot } from './members.js';
 import { simplify } from './text.js';
 
@@ -46,15 +48,24 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   ctx.senderId = await (isGroup ? toLid(sock, chatId, ctx.senderId) : privateToLid(sock, ctx.senderId));
   if (!allowed && !command?.allowInPrivate?.(ctx.senderId)) return;
 
+  // Apagada pela moderação: não conta nem é respondida.
+  if (isGroup && !isOld && (await moderate(ctx))) return;
   if (!command && !store.isHidden(chatId, ctx.senderId)) store.countMessage(chatId, ctx.senderId, ctx.senderName, today(new Date(sentAt)));
   // Ao reconectar, o WhatsApp entrega o que ficou pendente. Conta, mas não responde.
   if (isOld) return;
-  if (!command) return isPlaying(chatId) && text && !hasPrefix ? playMessage(ctx) : undefined;
+  if (!command) {
+    await checkAfk(ctx);
+    if (isPlaying(chatId) && text && !hasPrefix) await playMessage(ctx);
+    return;
+  }
+
+  if (isGroup && command.name !== 'afk') store.clearAfk(chatId, ctx.senderId);
 
   const turn = takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS);
   if (turn === 'warn') await ctx.react('⏳');
   if (turn !== 'go') return;
 
+  if (ctx.isGroup && store.blockedCommands(chatId).includes(command.name)) return ctx.react('🚫');
   if (command.groupOnly && !ctx.isGroup) {
     await ctx.reply('Esse comando só funciona em grupo.');
     return;

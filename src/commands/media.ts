@@ -6,6 +6,7 @@ import { findEmojis, magazineCover, mixEmojis, playerCard, textSticker } from '.
 import { getMembers, groupName, tag } from '../members.js';
 import { fixedRandom } from '../meters.js';
 import { pick } from '../games/engine.js';
+import { restOf } from '../text.js';
 import type { Command, Context } from '../types.js';
 import { refusal, targetOf } from './fun.js';
 
@@ -68,7 +69,7 @@ export const ttp = mediaCommand({
   usage: '<texto>',
   description: 'texto vira figurinha',
   async run(ctx) {
-    const text = ctx.text.slice(1).trim().replace(/^\S+\s*/, '');
+    const text = restOf(ctx.text);
     if (!text) return ctx.reply(`Usa assim: *${config.prefix}ttp bom dia grupo*`);
     if (text.length > MAX_TEXT) return ctx.reply(`Muito texto. O limite é ${MAX_TEXT} letras.`);
     const sticker = await textSticker(text);

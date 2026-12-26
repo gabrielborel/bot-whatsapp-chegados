@@ -45,7 +45,7 @@ export const groupName = (sock: WASocket, chatId: string): Promise<string | unde
   getMetadata(sock, chatId).then(({ subject }) => subject, () => undefined);
 
 export async function getMembers(sock: WASocket, chatId: string) {
-  const { participants } = await getMetadata(sock, chatId);
+  const { participants, subject } = await getMetadata(sock, chatId);
   const hidden = store.hiddenUsers(chatId);
   const byAnyId = new Map<string, Member>();
 
@@ -65,10 +65,15 @@ export async function getMembers(sock: WASocket, chatId: string) {
 
   for (const [jid, member] of byAnyId) if (isBot(sock, jid)) member.isBot = true;
 
+  const find = (jid: string) => byAnyId.get(jidNormalizedUser(jid));
   return {
+    subject,
+    all,
+    /** O próprio bot, mesmo quando roda no número do dono. */
+    bot: [sock.user?.id, sock.user?.lid].map((id) => id && find(id)).find((member) => typeof member === 'object'),
     /** Quem pode ser sorteado. */
     players: all.filter((member) => !member.isBot && !member.hidden),
-    find: (jid: string) => byAnyId.get(jidNormalizedUser(jid)),
+    find,
   };
 }
 

@@ -126,6 +126,30 @@ O bot só fala no privado com quem está num amigo secreto sorteado e manda `/me
 
 Fotos e vídeos de visualização única são recusados.
 
+**Grupo**
+
+| Comando | O que faz |
+|---|---|
+| `/lista churrasco sábado` | Abre uma lista de presença. Depois: `/vou`, `/naovou`, `/lista` e `/lista fechar` |
+| `/lembrete 10m tirar o bolo` | Também aceita `18:30`, `amanhã 9:00` e `25/12 18:30`. `/lembretes` lista os seus |
+| `/niver 25/12`, `/nivers` | Guarda seu aniversário. O bot dá parabéns às 9h |
+| `/enquete Onde? Bar, Praia` | Cria uma enquete |
+| `/afk almoço` | Avisa quem te marcar, até você falar de novo |
+
+**Admin** (só admins do grupo; os marcados com 👮 exigem que o bot também seja admin)
+
+| Comando | O que faz |
+|---|---|
+| `/regras`, `/regras texto` | Mostra ou muda as regras |
+| `/bemvindo on`, `/bemvindo Oi {nome}!` | Mensagem para quem entra |
+| `/marcar futebol hoje` | Chama todo mundo, uma vez a cada 5 minutos |
+| `/ban @fulano` 👮 | Remove do grupo |
+| `/adv @fulano motivo` 👮, `/perdoar @fulano` | Advertência. Com 3, a pessoa é removida |
+| `/mute @fulano 10m` 👮, `/desmute @fulano` | Apaga tudo que a pessoa mandar |
+| `/antilink on` 👮, `/antilink convites` 👮 | Apaga links e dá advertência |
+| `/antiflood on` 👮 | Mais de 8 mensagens em 10 segundos dá 2 minutos de silêncio |
+| `/bloqcmd slot`, `/desbloqcmd slot` | Desliga ou liga um comando no grupo |
+
 **Geral**
 
 | Comando | O que faz |
@@ -149,6 +173,8 @@ Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `
 
 - Nos grupos liberados, o bot conta quantas mensagens cada pessoa manda por dia, para o `/rank`. O texto nunca é guardado.
 - Durante um jogo, ele também lê as mensagens sem barra para achar as respostas.
+- Com antilink ou antiflood ligados, ele olha cada mensagem na hora, sem guardar.
+- Ficam guardados no `data/bot.db` os textos que você pede: lembretes, regras, listas e motivo do `/afk`.
 - Quem usa `/mefora` deixa de ser contado e sai do `/rank`.
 - Fotos e vídeos são baixados só quando alguém pede, e apagados depois da conversão.
 

@@ -3,14 +3,12 @@ import { config } from '../config.js';
 import { pick, shuffle } from '../games/engine.js';
 import { getMembers, tag } from '../members.js';
 import * as content from '../social/content.js';
-import type { Command, Context } from '../types.js';
+import { restOf } from '../text.js';
+import type { Command } from '../types.js';
 import { refusal, targetOf } from './fun.js';
 
 const NOT_FOUND = 'Não achei essa pessoa no grupo.';
 const EMPTY_GROUP = 'Não tem gente suficiente no grupo pra isso.';
-
-/** O que foi digitado depois do comando, com maiúsculas. */
-const restOf = (ctx: Context) => ctx.text.slice(1).trim().replace(/^\S+\s*/, '');
 
 export const interactionCommands: Command[] = content.interactions.map(({ name, aliases, emoji, texts }, i) => ({
   name,
@@ -173,7 +171,7 @@ export const escolher: Command = {
   description: 'decide por você',
   category: 'geral',
   async run(ctx) {
-    const options = restOf(ctx).split(/\s*[,;\n]\s*|\s+ou\s+/i).map((option) => option.trim()).filter(Boolean);
+    const options = restOf(ctx.text).split(/\s*[,;\n]\s*|\s+ou\s+/i).map((option) => option.trim()).filter(Boolean);
     if (options.length < 2) return ctx.reply(`Dá pelo menos duas opções: *${config.prefix}escolher pizza, sushi ou lanche*`);
     await ctx.reply(`🤔 Vai de *${options[rng.int(options.length)]!.slice(0, 200)}*.`);
   },
@@ -190,7 +188,7 @@ export const sorteio: Command = {
   groupOnly: true,
   async run(ctx) {
     // `/sorteio 3`, `/sorteio caixa de bombom` ou `/sorteio 2 caixa de bombom`.
-    const [, number, prize = ''] = /^(\d+(?=\s|$))?\s*([^]*)$/.exec(restOf(ctx))!;
+    const [, number, prize = ''] = /^(\d+(?=\s|$))?\s*([^]*)$/.exec(restOf(ctx.text))!;
     const count = Number(number ?? 1);
     if (count < 1 || count > MAX_WINNERS) return ctx.reply(`Dá pra sortear de 1 a ${MAX_WINNERS} pessoas: *${config.prefix}sorteio 3*`);
     const { players } = await getMembers(ctx.sock, ctx.chatId);

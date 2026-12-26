@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { activityQueries } from './activity/store.js';
 import { config } from './config.js';
+import { groupQueries } from './group/store.js';
 import { socialQueries } from './social/store.js';
 import { transaction } from './sqlite.js';
 
@@ -88,6 +89,14 @@ const MIGRATIONS = [
     messages INTEGER NOT NULL,
     PRIMARY KEY (group_id, day, user_id)
   )`,
+  `CREATE TABLE settings (group_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (group_id, key));
+  CREATE TABLE warnings (group_id TEXT NOT NULL, user_id TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+  CREATE TABLE mutes (group_id TEXT NOT NULL, user_id TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+  CREATE TABLE birthdays (group_id TEXT NOT NULL, user_id TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (group_id, user_id));
+  CREATE TABLE reminders (id INTEGER PRIMARY KEY, chat_id TEXT NOT NULL, user_id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL);
+  CREATE TABLE lists (group_id TEXT PRIMARY KEY, title TEXT NOT NULL, owner TEXT NOT NULL);
+  CREATE TABLE list_people (group_id TEXT NOT NULL, user_id TEXT NOT NULL, going INTEGER NOT NULL, PRIMARY KEY (group_id, user_id));
+  CREATE TABLE afk (group_id TEXT NOT NULL, user_id TEXT NOT NULL, reason TEXT NOT NULL, since INTEGER NOT NULL, PRIMARY KEY (group_id, user_id))`,
 ];
 
 function migrate(db: DatabaseSync): void {
@@ -279,6 +288,7 @@ export function openStore(path: string) {
     },
     ...socialQueries(db),
     ...activityQueries(db),
+    ...groupQueries(db),
     close: () => db.close(),
   };
 }

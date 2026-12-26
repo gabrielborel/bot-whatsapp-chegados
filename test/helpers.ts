@@ -24,6 +24,7 @@ interface Content {
   poll?: { name: string; values: string[] };
   sticker?: Buffer;
   image?: Buffer;
+  delete?: object;
   mentions?: string[];
 }
 

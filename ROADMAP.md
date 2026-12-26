@@ -21,7 +21,7 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
   - `/s` (foto, vídeo e GIF), `/toimg`, `/ttp`, `/emojimix`
   - Montagens com foto: `/craque`, `/capa`
   - `/rank`, `/level`, `/inativos` (guarda só a contagem, nunca o texto)
-- [ ] **6. Utilidades e moderação**
+- [x] **6. Utilidades e moderação**
   - `/niver`, `/lembrete`, `/lista` de presença, `/afk`, `/enquete`, `/marcar`
   - `/bemvindo`, `/regras`, `/antilink`, `/antiflood`, `/adv`, `/ban`, `/mute`, `/bloqcmd` (o bot precisa ser admin)
 - [ ] **7. Rodar 24/7:** chip próprio, servidor, reinício automático e backup de `data/`

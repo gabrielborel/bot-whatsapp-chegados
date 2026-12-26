@@ -8,6 +8,8 @@ const CATEGORIES: Record<Category, string> = {
   jogos: '🎮 Jogos',
   social: '💍 Social',
   figurinhas: '🖼️ Figurinhas',
+  grupo: '📌 Grupo',
+  admin: '👮 Admin',
   geral: '⚙️ Geral',
 };
 

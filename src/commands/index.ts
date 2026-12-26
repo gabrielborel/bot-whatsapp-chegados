@@ -9,6 +9,20 @@ import { adedonha, anagrama, bandeira, charada, forca, matematica, quiz, rankjog
 import { casais, casar, divorciar } from './marriage.js';
 import { capa, craque, emojimix, figurinha, toimg, ttp } from './media.js';
 import { menu } from './menu.js';
+import {
+  adv,
+  antiflood,
+  antilink,
+  ban,
+  bemvindo,
+  bloqcmd,
+  desbloqcmd,
+  desmute,
+  marcar,
+  mute,
+  perdoar,
+  regras,
+} from './moderation.js';
 import { ping } from './ping.js';
 import { perfil } from './profile.js';
 import { dnv } from './repeat.js';
@@ -32,6 +46,7 @@ import {
   verdade,
   vod,
 } from './social.js';
+import { afk, enquete, lembrete, lembretes, lista, naovou, niver, nivers, vou } from './utilities.js';
 
 /** Para criar um comando: exporte de um arquivo desta pasta e ponha nesta lista. */
 export const commands: Command[] = [
@@ -94,6 +109,27 @@ export const commands: Command[] = [
   emojimix,
   craque,
   capa,
+  lista,
+  vou,
+  naovou,
+  lembrete,
+  lembretes,
+  niver,
+  nivers,
+  enquete,
+  afk,
+  regras,
+  bemvindo,
+  marcar,
+  ban,
+  adv,
+  perdoar,
+  mute,
+  desmute,
+  antilink,
+  antiflood,
+  bloqcmd,
+  desbloqcmd,
   menu,
   rank,
   level,

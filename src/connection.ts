@@ -7,8 +7,10 @@ import makeWASocket, {
 import { pino } from 'pino';
 import qrcode from 'qrcode-terminal';
 import { config } from './config.js';
+import { welcome } from './group/moderation.js';
 import { cachedMetadata, forgetGroup } from './members.js';
 import { handleMessage } from './router.js';
+import { setSchedulerSocket } from './scheduler.js';
 
 const MAX_RETRY_MS = 60_000;
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'silent' });
@@ -61,10 +63,12 @@ export async function startBot(): Promise<void> {
 
       if (connection === 'open') {
         failures = 0;
+        setSchedulerSocket(sock);
         console.log(`✅ Conectado como ${sock.user?.id}`);
       }
 
       if (connection === 'close') {
+        setSchedulerSocket(undefined);
         const status = statusOf(lastDisconnect?.error);
         const fatal = status === undefined ? undefined : FATAL[status];
         if (fatal) {
@@ -78,7 +82,12 @@ export async function startBot(): Promise<void> {
       }
     });
 
-    sock.ev.on('group-participants.update', ({ id }) => forgetGroup(id));
+    sock.ev.on('group-participants.update', ({ id, participants, action }) => {
+      forgetGroup(id);
+      if (action === 'add') {
+        welcome(sock, id, participants.map((person) => person.id)).catch((error) => console.error('Erro nas boas-vindas:', error));
+      }
+    });
     sock.ev.on('groups.update', (groups) => groups.forEach(({ id }) => forgetGroup(id)));
 
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
