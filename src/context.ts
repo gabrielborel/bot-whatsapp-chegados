@@ -2,8 +2,28 @@ import { extractMessageContent, isJidGroup, isLidUser, jidNormalizedUser, type W
 import { isBot } from './members.js';
 import type { Context } from './types.js';
 
+/** Mensagem de verdade, e não reação, voto em enquete ou aviso interno do WhatsApp. */
+export function isRealMessage(msg: WAMessage): boolean {
+  const content = extractMessageContent(msg.message);
+  return Boolean(
+    content &&
+      (content.conversation ||
+        content.extendedTextMessage ||
+        content.imageMessage ||
+        content.videoMessage ||
+        content.audioMessage ||
+        content.stickerMessage ||
+        content.documentMessage ||
+        content.contactMessage ||
+        content.locationMessage ||
+        content.pollCreationMessage ||
+        content.pollCreationMessageV2 ||
+        content.pollCreationMessageV3),
+  );
+}
+
 /** Dados de quem foi marcado e da mensagem respondida. */
-function getContextInfo(msg: WAMessage) {
+export function getContextInfo(msg: WAMessage) {
   const content = extractMessageContent(msg.message);
   return (content?.extendedTextMessage ?? content?.imageMessage ?? content?.videoMessage)?.contextInfo;
 }
@@ -53,6 +73,9 @@ export function createContext(
     quotedSender: quoted && !isBot(sock, quoted) ? quoted : undefined,
     reply: async (text, mentions) => {
       await sock.sendMessage(chatId, { text, mentions }, { quoted: msg });
+    },
+    send: async (content) => {
+      await sock.sendMessage(chatId, content, { quoted: msg });
     },
     react: async (emoji) => {
       await sock.sendMessage(chatId, { react: { text: emoji, key: msg.key } });

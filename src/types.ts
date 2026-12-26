@@ -1,6 +1,6 @@
-import type { WAMessage, WASocket } from 'baileys';
+import type { AnyMessageContent, WAMessage, WASocket } from 'baileys';
 
-export type Category = 'zoeira' | 'cassino' | 'jogos' | 'social' | 'geral';
+export type Category = 'zoeira' | 'cassino' | 'jogos' | 'social' | 'figurinhas' | 'geral';
 
 export interface Context {
   sock: WASocket;
@@ -24,6 +24,8 @@ export interface Context {
   quotedSender?: string;
   /** Para marcar alguém, o texto precisa ter `@id` e o ID completo ir em `mentions`. */
   reply(text: string, mentions?: string[]): Promise<void>;
+  /** Responde com qualquer coisa que não seja só texto, como figurinha ou foto. */
+  send(content: AnyMessageContent): Promise<void>;
   /** Reage à mensagem com um emoji. */
   react(emoji: string): Promise<void>;
   /** Enquete em que cada pessoa escolhe uma opção. */

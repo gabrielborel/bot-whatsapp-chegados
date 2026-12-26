@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { activityQueries } from './activity/store.js';
 import { config } from './config.js';
 import { socialQueries } from './social/store.js';
 import { transaction } from './sqlite.js';
@@ -24,6 +25,7 @@ export interface User {
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 export const today = (now = new Date()): string => dayFormat.format(now);
+export const daysAgo = (days: number): string => today(new Date(Date.now() - days * DAY_MS));
 
 /** Cada item roda uma vez, na ordem. Para mudar o banco, só acrescente no fim. */
 const MIGRATIONS = [
@@ -69,6 +71,22 @@ const MIGRATIONS = [
     user_id   TEXT NOT NULL,
     target_id TEXT,
     PRIMARY KEY (group_id, user_id)
+  )`,
+  `CREATE TABLE activity (
+    group_id  TEXT NOT NULL,
+    user_id   TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    total     INTEGER NOT NULL,
+    first_day TEXT NOT NULL,
+    last_day  TEXT NOT NULL,
+    PRIMARY KEY (group_id, user_id)
+  );
+  CREATE TABLE activity_days (
+    group_id TEXT NOT NULL,
+    user_id  TEXT NOT NULL,
+    day      TEXT NOT NULL,
+    messages INTEGER NOT NULL,
+    PRIMARY KEY (group_id, day, user_id)
   )`,
 ];
 
@@ -160,6 +178,7 @@ export function openStore(path: string) {
   const players = db.prepare(`
     SELECT user_id, name, game_wins FROM users WHERE group_id = ? AND game_wins > 0 ORDER BY game_wins DESC, name LIMIT ?
   `);
+  const isHidden = db.prepare('SELECT 1 FROM users WHERE group_id = ? AND user_id = ? AND hidden = 1');
   const hide = db.prepare('UPDATE users SET hidden = ? WHERE group_id = ? AND user_id = ?');
   const hiddenIds = db.prepare('SELECT user_id FROM users WHERE group_id = ? AND hidden = 1');
   const jokes = db.prepare('SELECT jokes_on FROM groups WHERE group_id = ?');
@@ -250,6 +269,7 @@ export function openStore(path: string) {
     hiddenUsers(group: string): Set<string> {
       return new Set(hiddenIds.all(group).map((row) => String(row.user_id)));
     },
+    isHidden: (group: string, user: string): boolean => isHidden.get(group, user) !== undefined,
     jokesEnabled(group: string): boolean {
       const row = jokes.get(group);
       return row === undefined || row.jokes_on === 1;
@@ -258,6 +278,7 @@ export function openStore(path: string) {
       setJokes.run(group, Number(enabled));
     },
     ...socialQueries(db),
+    ...activityQueries(db),
     close: () => db.close(),
   };
 }

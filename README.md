@@ -96,7 +96,7 @@ O valor pode ser `100`, `1k`, `metade` ou `tudo`. Sem valor, repete a última ap
 
 As respostas vão sem barra. Roda um jogo por vez em cada grupo. A vitória paga 50 moedas, ou 100 na forca, até 1.000 por pessoa por dia.
 
-O bot só lê mensagens sem barra enquanto há um jogo aberto, e não guarda nenhuma. Para acrescentar perguntas, palavras e charadas, edite `src/games/content.ts`. Piadas, desafios e interações ficam em `src/social/content.ts`.
+Para acrescentar perguntas, palavras e charadas, edite `src/games/content.ts`. Piadas, desafios e interações ficam em `src/social/content.ts`.
 
 **Social**
 
@@ -113,11 +113,27 @@ O bot só lê mensagens sem barra enquanto há um jogo aberto, e não guarda nen
 
 O bot só fala no privado com quem está num amigo secreto sorteado e manda `/meuamigo`. As outras conversas privadas seguem a trava `ALLOWED_CHATS`. Se o bot roda no seu número, essas conversas aparecem no seu WhatsApp, e você vê quem cada um tirou.
 
+**Figurinhas**
+
+| Comando | O que faz |
+|---|---|
+| `/s` | Na legenda de uma foto, vídeo ou GIF, ou respondendo a um. Do vídeo entram até 6 segundos |
+| `/toimg` | Respondendo a uma figurinha, devolve a foto |
+| `/ttp bom dia grupo` | Texto vira figurinha |
+| `/emojimix 😎🍕` | Mistura dois emojis |
+| `/craque`, `/craque @fulano` | Carta de jogador com a foto de perfil ou a foto enviada |
+| `/capa`, `/capa @fulano` | Capa de revista |
+
+Fotos e vídeos de visualização única são recusados.
+
 **Geral**
 
 | Comando | O que faz |
 |---|---|
 | `/aceitar`, `/recusar` | Responde a um duelo ou pedido de casamento |
+| `/rank`, `/rank geral` | Quem mais fala na semana, ou desde sempre |
+| `/level`, `/level @fulano` | Nível pelas mensagens enviadas |
+| `/inativos`, `/inativos 15` | Quem sumiu do grupo |
 | `/sorteio`, `/sorteio 2 pizza` | Sorteia gente do grupo |
 | `/escolher pizza ou sushi` | Decide por você |
 | `/dado`, `/dado 20`, `/numero 1 100` | Dado e número aleatório |
@@ -128,6 +144,13 @@ O bot só fala no privado com quem está num amigo secreto sorteado e manda `/me
 Todo mundo começa com 1.000 moedas, e cada grupo tem seus próprios saldos. A aposta mínima é 10. As moedas não valem dinheiro.
 
 Os saldos ficam em `data/bot.db`. Para zerar tudo, pare o bot e apague a pasta `data/`.
+
+## Privacidade
+
+- Nos grupos liberados, o bot conta quantas mensagens cada pessoa manda por dia, para o `/rank`. O texto nunca é guardado.
+- Durante um jogo, ele também lê as mensagens sem barra para achar as respostas.
+- Quem usa `/mefora` deixa de ser contado e sai do `/rank`.
+- Fotos e vídeos são baixados só quando alguém pede, e apagados depois da conversão.
 
 ## Criar um comando
 
@@ -147,3 +170,7 @@ O `/menu` atualiza sozinho. Para criar um medidor, basta uma linha em `src/meter
 ## Próximas etapas
 
 Veja o [ROADMAP.md](ROADMAP.md).
+
+## Créditos
+
+Emojis: [Twemoji](https://github.com/jdecked/twemoji), licença CC-BY 4.0. Fonte: Anton, licença OFL.

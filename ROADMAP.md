@@ -17,9 +17,9 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
   - `/vod`, `/verdade`, `/desafio`, `/eununca`, `/roletarussa`
   - `/pergunta`, `/piada`, `/cantada`, `/conselho`, `/fato`, `/dado`, `/escolher`, `/numero`, `/sorteio`
   - `/amigosecreto`
-- [ ] **5. Figurinhas e atividade**
+- [x] **5. Figurinhas e atividade**
   - `/s` (foto, vídeo e GIF), `/toimg`, `/ttp`, `/emojimix`
-  - Montagens com foto: `/preso`, `/procurado`, `/rip`, `/wasted`
+  - Montagens com foto: `/craque`, `/capa`
   - `/rank`, `/level`, `/inativos` (guarda só a contagem, nunca o texto)
 - [ ] **6. Utilidades e moderação**
   - `/niver`, `/lembrete`, `/lista` de presença, `/afk`, `/enquete`, `/marcar`

@@ -17,6 +17,16 @@ export const PEOPLE: GroupParticipant[] = [
 ];
 export const BOT = '9@lid';
 
+interface Content {
+  text?: string;
+  caption?: string;
+  react?: { text: string };
+  poll?: { name: string; values: string[] };
+  sticker?: Buffer;
+  image?: Buffer;
+  mentions?: string[];
+}
+
 let nextGroup = 0;
 
 export function setup(t: TestContext, participants = PEOPLE) {
@@ -24,7 +34,7 @@ export function setup(t: TestContext, participants = PEOPLE) {
   const year = 2030 + ++nextGroup;
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(`${year}-12-26T15:00:00Z`) });
   const chat = `${nextGroup}@g.us`;
-  const sent: { text: string; mentions: string[] }[] = [];
+  const sent: { text: string; mentions: string[]; content: Content }[] = [];
   let fetches = 0;
   const sock = {
     user: { id: '5599:3@s.whatsapp.net', lid: '9:3@lid' },
@@ -32,17 +42,17 @@ export function setup(t: TestContext, participants = PEOPLE) {
       fetches++;
       return { id: chat, subject: 'Teste', participants };
     },
-    sendMessage: async (_: string, content: { text?: string; react?: { text: string }; poll?: { name: string; values: string[] }; mentions?: string[] }) => {
-      sent.push({ text: content.text ?? content.react?.text ?? [content.poll!.name, ...content.poll!.values].join('\n'), mentions: content.mentions ?? [] });
+    sendMessage: async (_: string, content: Content) => {
+      sent.push({ text: content.text ?? content.react?.text ?? (content.poll ? [content.poll.name, ...content.poll.values].join('\n') : (content.caption ?? '')), mentions: content.mentions ?? [], content });
     },
   } as unknown as WASocket;
 
-  async function say(text: string, options: { from?: object; contextInfo?: object } = {}) {
+  async function say(text: string, options: { from?: object; contextInfo?: object; message?: object } = {}) {
     t.mock.timers.setTime(Date.now() + 5_000);
     const before = sent.length;
     await handleMessage(sock, {
       key: { remoteJid: chat, participant: '1@lid', id: 'x', ...options.from },
-      message: { extendedTextMessage: { text, contextInfo: options.contextInfo } },
+      message: options.message ?? { extendedTextMessage: { text, contextInfo: options.contextInfo } },
       pushName: 'Ana',
       messageTimestamp: Math.floor(Date.now() / 1000),
     } as WAMessage);

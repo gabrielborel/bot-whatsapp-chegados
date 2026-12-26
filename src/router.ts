@@ -1,8 +1,8 @@
 import { isJidGroup, isJidStatusBroadcast, jidNormalizedUser, toNumber, type WAMessage, type WASocket } from 'baileys';
 import { findCommand } from './commands/index.js';
 import { config } from './config.js';
-import { createContext, getText } from './context.js';
-import { store } from './db.js';
+import { createContext, getText, isRealMessage } from './context.js';
+import { store, today } from './db.js';
 import { isPlaying, playMessage } from './games/engine.js';
 import { getMembers, ownerIsBot } from './members.js';
 import { simplify } from './text.js';
@@ -20,23 +20,24 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   const chatId = msg.key.remoteJid;
   if (!chatId || isJidStatusBroadcast(chatId)) return;
 
-  const text = getText(msg).trim();
-  const isCommand = config.prefixes.has(text.charAt(0));
-  // Sem prefixo, só interessa durante um jogo, que é quando as respostas vêm soltas.
-  if (!text || (!isCommand && !isPlaying(chatId))) return;
   if (msg.key.fromMe && !ownerIsBot(sock)) return;
-  // Ao reconectar, o WhatsApp entrega o que ficou pendente. Não responde a isso.
-  if (Date.now() - toNumber(msg.messageTimestamp) * 1000 > MAX_AGE_MS) return;
 
-  const [typedName = '', ...args] = text.slice(isCommand ? 1 : 0).trim().toLowerCase().split(/\s+/);
-  const commandName = simplify(typedName);
-  const command = isCommand ? findCommand(commandName) : undefined;
-  if (isCommand && !command) return;
-
-  const allowed = config.allowedChats.has('*') || config.allowedChats.has(chatId);
+  const text = getText(msg).trim();
   const isGroup = Boolean(isJidGroup(chatId));
+  const allowed = config.allowedChats.has('*') || config.allowedChats.has(chatId);
+
+  const hasPrefix = config.prefixes.has(text.charAt(0));
+  const [typedName = '', ...args] = text.slice(hasPrefix ? 1 : 0).trim().toLowerCase().split(/\s+/);
+  const commandName = simplify(typedName);
+  const command = hasPrefix ? findCommand(commandName) : undefined;
+
+  // Conversa normal só interessa nos grupos liberados: conta para o /rank e responde aos jogos.
+  if (!command && !(isGroup && allowed && isRealMessage(msg))) return;
+  const sentAt = toNumber(msg.messageTimestamp) * 1000;
+  const isOld = Date.now() - sentAt > MAX_AGE_MS;
+
   if (!allowed && (isGroup || !command?.allowInPrivate)) {
-    await logBlockedChat(sock, chatId);
+    if (!isOld) await logBlockedChat(sock, chatId);
     return;
   }
 
@@ -44,7 +45,11 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   if (!ctx) return;
   ctx.senderId = await (isGroup ? toLid(sock, chatId, ctx.senderId) : privateToLid(sock, ctx.senderId));
   if (!allowed && !command?.allowInPrivate?.(ctx.senderId)) return;
-  if (!command) return playMessage(ctx);
+
+  if (!command && !store.isHidden(chatId, ctx.senderId)) store.countMessage(chatId, ctx.senderId, ctx.senderName, today(new Date(sentAt)));
+  // Ao reconectar, o WhatsApp entrega o que ficou pendente. Conta, mas não responde.
+  if (isOld) return;
+  if (!command) return isPlaying(chatId) && text && !hasPrefix ? playMessage(ctx) : undefined;
 
   const turn = takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS);
   if (turn === 'warn') await ctx.react('⏳');

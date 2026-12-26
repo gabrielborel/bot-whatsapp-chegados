@@ -1,4 +1,5 @@
 import type { Command } from '../types.js';
+import { inativos, level, rank } from './activity.js';
 import { blackjack, parar, pedir } from './blackjack.js';
 import { aviator, cara, cassino, coroa, corrida, moeda, ppt, roleta, slot } from './casino.js';
 import { aceitar, duelo, recusar } from './duel.js';
@@ -6,6 +7,7 @@ import { daily, pix, ricos, saldo, trabalhar } from './economy.js';
 import { casal, chance, medidores, mefora, meterCommands, mevolta, quem, ship, zoeira } from './fun.js';
 import { adedonha, anagrama, bandeira, charada, forca, matematica, quiz, rankjogos, velha } from './games.js';
 import { casais, casar, divorciar } from './marriage.js';
+import { capa, craque, emojimix, figurinha, toimg, ttp } from './media.js';
 import { menu } from './menu.js';
 import { ping } from './ping.js';
 import { perfil } from './profile.js';
@@ -86,7 +88,16 @@ export const commands: Command[] = [
   roletarussa,
   amigosecreto,
   meuamigo,
+  figurinha,
+  toimg,
+  ttp,
+  emojimix,
+  craque,
+  capa,
   menu,
+  rank,
+  level,
+  inativos,
   aceitar,
   recusar,
   sorteio,
