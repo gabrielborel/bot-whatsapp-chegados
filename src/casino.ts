@@ -68,3 +68,31 @@ export function flyAviator(): number {
 export const coins = (amount: number): string => `${amount.toLocaleString('pt-BR')} ${amount === 1 ? 'moeda' : 'moedas'}`;
 
 export const formatMultiplier = (hundredths: number): string => `${(hundredths / 100).toFixed(2)}x`;
+
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+
+/** Roleta europeia: 0 a 36. No zero, cor e par/ímpar perdem. Retorno médio: 97,3%. */
+export function spinRoulette(): { number: number; emoji: string } {
+  const number = rng.int(37);
+  return { number, emoji: number === 0 ? '🟢' : RED.has(number) ? '🔴' : '⚫' };
+}
+
+const ROULETTE_BETS: Record<string, (number: number) => boolean> = {
+  vermelho: (n) => RED.has(n),
+  preto: (n) => n !== 0 && !RED.has(n),
+  par: (n) => n !== 0 && n % 2 === 0,
+  impar: (n) => n % 2 === 1,
+};
+
+/** Lê a aposta da roleta, sem acento. `verde` é o zero. */
+export function findRouletteBet(option: string): { wins: (number: number) => boolean; multiplier: number } | undefined {
+  if (Object.hasOwn(ROULETTE_BETS, option)) return { wins: ROULETTE_BETS[option]!, multiplier: 2 };
+  const number = option === 'verde' ? 0 : /^\d{1,2}$/.test(option) ? Number(option) : -1;
+  return number >= 0 && number <= 36 ? { wins: (n) => n === number, multiplier: 36 } : undefined;
+}
+
+/** Cinco cavalos com a mesma chance. A distância é só para desenhar a pista. */
+export function raceHorses(): { winner: number; distances: number[] } {
+  const winner = rng.int(5);
+  return { winner, distances: [0, 1, 2, 3, 4].map((horse) => (horse === winner ? 9 : 3 + rng.int(6))) };
+}

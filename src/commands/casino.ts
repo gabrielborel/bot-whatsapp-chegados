@@ -1,6 +1,7 @@
-import { coins, DEFAULT_BET, flipCoin, flyAviator, formatMultiplier, MIN_BET, parseAmount, parseTarget, spinSlot, type Side } from '../casino.js';
+import { coins, DEFAULT_BET, findRouletteBet, flipCoin, flyAviator, formatMultiplier, MIN_BET, parseAmount, parseTarget, raceHorses, rng, spinRoulette, spinSlot, type Side } from '../casino.js';
 import { config } from '../config.js';
 import { store } from '../db.js';
+import { simplify } from '../text.js';
 import type { Command, Context } from '../types.js';
 
 interface Game {
@@ -11,6 +12,12 @@ interface Game {
 
 const example = (text: string) => `Usa assim: *${config.prefix}${text}*`;
 const isSide = (value: string | undefined): value is Side => value === 'cara' || value === 'coroa';
+
+const HORSES = ['Pé de Pano', 'Trovão', 'Boleto Vencido', 'Segunda-Feira', 'Wi-Fi do Vizinho'];
+/** Cinco cavalos com a mesma chance, pagando 4.75x: retorno médio de 95%. */
+const HORSE_PAYOUT = 475;
+const HANDS = ['pedra', 'papel', 'tesoura'];
+const HAND_EMOJI = ['🪨', '📄', '✂️'];
 
 const games = {
   moeda: {
@@ -40,11 +47,42 @@ const games = {
       return { text, payout: won ? Math.floor((bet * target) / 100) : 0 };
     },
   },
+  roleta: {
+    check: (option) =>
+      findRouletteBet(option) ? undefined : `${example('roleta vermelho 100')}\nPode ser vermelho, preto, par, ímpar ou um número de 0 a 36.`,
+    play(bet, option) {
+      const { number, emoji } = spinRoulette();
+      const { wins, multiplier } = findRouletteBet(option)!;
+      return { text: `🎡 A bolinha parou no *${number}* ${emoji}`, payout: wins(number) ? bet * multiplier : 0 };
+    },
+  },
+  corrida: {
+    check: (horse) => (/^[1-5]$/.test(horse) ? undefined : `${example('corrida 3 100')}\nEscolha um cavalo:\n${HORSES.map((name, i) => `${i + 1}. ${name}`).join('\n')}`),
+    play(bet, horse) {
+      const { winner, distances } = raceHorses();
+      const track = distances.map((distance, i) => `${i + 1} ${'▬'.repeat(distance)}🏇${i === winner ? ' 🏁' : ''}`).join('\n');
+      const won = winner === Number(horse) - 1;
+      return { text: `${track}\n\n🏆 Venceu o *${winner + 1}. ${HORSES[winner]}*`, payout: won ? Math.floor((bet * HORSE_PAYOUT) / 100) : 0 };
+    },
+  },
+  ppt: {
+    check: (hand) => (HANDS.includes(hand) ? undefined : example('ppt pedra 100')),
+    play(bet, hand) {
+      const mine = rng.int(3);
+      // Na ordem de HANDS, cada mão ganha da anterior.
+      const outcome = (HANDS.indexOf(hand) - mine + 3) % 3;
+      return {
+        text: `${HAND_EMOJI[HANDS.indexOf(hand)]} contra ${HAND_EMOJI[mine]}\nEu joguei *${HANDS[mine]}*.`,
+        payout: outcome === 1 ? bet * 2 : outcome === 0 ? bet : 0,
+      };
+    },
+  },
 } satisfies Record<string, Game>;
 type GameName = keyof typeof games;
+export const isGame = (name: string): name is GameName => Object.hasOwn(games, name);
 
 /** Confere a aposta, joga, acerta o saldo e responde. Sem `amount`, repete o último valor. */
-async function playRound(ctx: Context, name: GameName, amount: string | undefined, option = '') {
+export async function playRound(ctx: Context, name: GameName, amount: string | undefined, option = '') {
   const game: Game = games[name];
   const problem = game.check?.(option);
   if (problem) return ctx.reply(problem);
@@ -82,11 +120,16 @@ export const cassino: Command = {
       [
         `🎰 *Cassino*\nSeu saldo: *${coins(balance)}*`,
         [
-          `🪙 *${p}cara 100* ou *${p}coroa 100*\nAcertou, dobra.`,
-          `🎰 *${p}slot 100*\nTrês iguais pagam até 40x. Dois iguais devolvem a aposta.`,
-          `✈️ *${p}aviator 100 2.5*\nPaga 2.5x se o avião passar disso. Você escolhe o número.`,
-          `⚔️ *${p}duelo @fulano 100*\nO vencedor leva tudo.`,
-        ].join('\n\n'),
+          `🪙 *${p}cara 100* ou *${p}coroa 100*: dobra`,
+          `🎰 *${p}slot 100*: três iguais pagam até 40x`,
+          `✈️ *${p}aviator 100 2.5*: você escolhe onde sacar`,
+          `🎡 *${p}roleta vermelho 100*: cor paga 2x, número paga 36x`,
+          `🃏 *${p}blackjack 100*: contra o bot, até 21`,
+          `🏇 *${p}corrida 3 100*: cavalo de 1 a 5, paga 4.75x`,
+          `✂️ *${p}ppt pedra 100*: empate devolve`,
+          `🎟️ *${p}raspadinha*: custa 50, prêmio de até 2.000`,
+          `⚔️ *${p}duelo @fulano 100*: o vencedor leva tudo`,
+        ].join('\n'),
         `🔁 *${p}dnv* repete a última jogada.\nO valor pode ser *100*, *1k*, *metade* ou *tudo*. Sem valor, vai o de sempre: ${coins(usual)}.`,
         `Sem grana? *${p}daily* e *${p}trabalhar*`,
       ].join('\n\n'),
@@ -140,17 +183,36 @@ export const aviator: Command = {
   },
 };
 
-export const dnv: Command = {
-  name: 'dnv',
-  aliases: ['denovo', 'dnovo', 'repetir'],
-  description: 'repete sua última jogada',
+export const roleta: Command = {
+  name: 'roleta',
+  usage: '<vermelho|preto|par|ímpar|0 a 36> [valor]',
+  description: 'cor, par ou ímpar pagam 2x. Número paga 36x',
   category: 'cassino',
   groupOnly: true,
-  async run(ctx) {
-    const last = store.getLastPlay(ctx.chatId, ctx.senderId);
-    if (!last || !Object.hasOwn(games, last.game)) {
-      return ctx.reply(`Você ainda não jogou. Começa por aqui: *${config.prefix}cassino*`);
-    }
-    await playRound(ctx, last.game as GameName, String(last.bet), last.option);
+  run(ctx) {
+    const [first = '', second] = ctx.args.map(simplify);
+    // Aceita `/roleta 100 vermelho`. Com dois números, o primeiro é a casa.
+    if (second && !/^\d+$/.test(second) && findRouletteBet(second)) return playRound(ctx, 'roleta', first, second);
+    return playRound(ctx, 'roleta', second, first);
   },
+};
+
+export const corrida: Command = {
+  name: 'corrida',
+  aliases: ['cavalo'],
+  usage: '<1 a 5> [valor]',
+  description: 'escolha um cavalo, paga 4.75x',
+  category: 'cassino',
+  groupOnly: true,
+  run: (ctx) => playRound(ctx, 'corrida', ctx.args[1], ctx.args[0]),
+};
+
+export const ppt: Command = {
+  name: 'ppt',
+  aliases: ['jokenpo'],
+  usage: '<pedra|papel|tesoura> [valor]',
+  description: 'contra o bot, paga 2x e empate devolve',
+  category: 'cassino',
+  groupOnly: true,
+  run: (ctx) => playRound(ctx, 'ppt', ctx.args.find((arg) => !HANDS.includes(arg)), ctx.args.find((arg) => HANDS.includes(arg))),
 };

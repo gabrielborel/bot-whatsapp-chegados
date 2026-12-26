@@ -1,11 +1,15 @@
 import type { Command } from '../types.js';
-import { aviator, cara, cassino, coroa, dnv, moeda, slot } from './casino.js';
+import { blackjack, parar, pedir } from './blackjack.js';
+import { aviator, cara, cassino, coroa, corrida, moeda, ppt, roleta, slot } from './casino.js';
 import { aceitar, duelo, recusar } from './duel.js';
 import { daily, pix, ricos, saldo, trabalhar } from './economy.js';
 import { casal, chance, medidores, mefora, meterCommands, mevolta, quem, ship, zoeira } from './fun.js';
+import { adedonha, anagrama, bandeira, charada, forca, matematica, quiz, rankjogos, velha } from './games.js';
 import { menu } from './menu.js';
 import { ping } from './ping.js';
 import { perfil } from './profile.js';
+import { dnv } from './repeat.js';
+import { raspadinha } from './scratch.js';
 
 /** Para criar um comando: exporte de um arquivo desta pasta e ponha nesta lista. */
 export const commands: Command[] = [
@@ -22,6 +26,12 @@ export const commands: Command[] = [
   moeda,
   slot,
   aviator,
+  roleta,
+  blackjack,
+  pedir,
+  corrida,
+  ppt,
+  raspadinha,
   dnv,
   duelo,
   aceitar,
@@ -31,6 +41,16 @@ export const commands: Command[] = [
   trabalhar,
   pix,
   ricos,
+  quiz,
+  forca,
+  anagrama,
+  bandeira,
+  matematica,
+  charada,
+  adedonha,
+  velha,
+  parar,
+  rankjogos,
   menu,
   ping,
   mefora,

@@ -8,6 +8,8 @@ export const INITIAL_BALANCE = 1_000;
 export const DAILY_REWARD = 500;
 export const DAILY_STEP = 100;
 export const DAILY_MAX = 1_000;
+/** Máximo de moedas por pessoa e por dia em quiz, forca etc., para ninguém ficar rico repetindo jogo. */
+export const GAME_DAILY_LIMIT = 1_000;
 export const WORK_INTERVAL_MS = 60 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -43,6 +45,10 @@ const MIGRATIONS = [
   UPDATE users SET streak = 1 WHERE last_daily IS NOT NULL;
   ALTER TABLE users ADD COLUMN last_work INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE users ADD COLUMN last_play TEXT`,
+  `ALTER TABLE users ADD COLUMN reserved INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN game_wins INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN prize_day TEXT;
+  ALTER TABLE users ADD COLUMN prize_coins INTEGER NOT NULL DEFAULT 0`,
 ];
 
 function migrate(db: DatabaseSync): void {
@@ -88,6 +94,8 @@ export function openStore(path: string) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   migrate(db);
+  // Mãos de blackjack que ficaram abertas quando o bot parou: devolve a aposta.
+  db.exec('UPDATE users SET balance = balance + reserved, reserved = 0 WHERE reserved > 0');
 
   const upsert = db.prepare(`
     INSERT INTO users (group_id, user_id, name, balance) VALUES (?, ?, ?, ${INITIAL_BALANCE})
@@ -130,6 +138,20 @@ export function openStore(path: string) {
   `);
   const lastPlay = db.prepare('SELECT last_play FROM users WHERE group_id = ? AND user_id = ?');
   const setLastPlay = db.prepare('UPDATE users SET last_play = ? WHERE group_id = ? AND user_id = ?');
+  const reserve = db.prepare(`
+    UPDATE users SET balance = balance - :bet, reserved = :bet
+    WHERE group_id = :group AND user_id = :user AND balance >= :bet AND reserved = 0
+  `);
+  const getReserved = db.prepare('SELECT reserved FROM users WHERE group_id = ? AND user_id = ?');
+  const release = db.prepare('UPDATE users SET balance = balance + reserved, reserved = 0 WHERE group_id = ? AND user_id = ?');
+  const prizeToday = db.prepare('SELECT prize_day, prize_coins FROM users WHERE group_id = ? AND user_id = ?');
+  const award = db.prepare(`
+    UPDATE users SET balance = balance + :paid, game_wins = game_wins + 1, prize_day = :day, prize_coins = :total
+    WHERE group_id = :group AND user_id = :user RETURNING balance
+  `);
+  const players = db.prepare(`
+    SELECT user_id, name, game_wins FROM users WHERE group_id = ? AND game_wins > 0 ORDER BY game_wins DESC, name LIMIT ?
+  `);
   const hide = db.prepare('UPDATE users SET hidden = ? WHERE group_id = ? AND user_id = ?');
   const hiddenIds = db.prepare('SELECT user_id FROM users WHERE group_id = ? AND hidden = 1');
   const jokes = db.prepare('SELECT jokes_on FROM groups WHERE group_id = ?');
@@ -168,6 +190,28 @@ export function openStore(path: string) {
         if (balance === undefined || !add.get({ group, user: to, amount })) throw new Error('Transferência inválida');
         return balance;
       });
+    },
+    /** Separa a aposta de um jogo que demora, para ela não ser gasta enquanto isso. */
+    reserve(group: string, user: string, bet: number): void {
+      if (reserve.run({ group, user, bet }).changes !== 1) throw new Error('Não deu para reservar a aposta');
+    },
+    /** Acerta a aposta reservada e devolve o saldo novo. */
+    settleReserved(group: string, user: string, payout: number): number {
+      return transaction(db, () => {
+        const { reserved } = getReserved.get(group, user) as { reserved: number };
+        release.run(group, user);
+        return settleBet(group, user, reserved, payout);
+      });
+    },
+    /** Conta a vitória e paga o prêmio, até o limite do dia. */
+    awardGame(group: string, user: string, prize: number, day = today()): { paid: number; balance: number } {
+      const row = prizeToday.get(group, user) as { prize_day: string | null; prize_coins: number };
+      const earned = row.prize_day === day ? row.prize_coins : 0;
+      const paid = Math.max(0, Math.min(prize, GAME_DAILY_LIMIT - earned));
+      return { paid, balance: balanceOf(award.get({ group, user, paid, day, total: earned + paid }))! };
+    },
+    topPlayers(group: string, limit = 10): { user_id: string; name: string; game_wins: number }[] {
+      return players.all(group, limit) as unknown as { user_id: string; name: string; game_wins: number }[];
     },
     getLastPlay(group: string, user: string): LastPlay | undefined {
       const json = lastPlay.get(group, user)?.last_play;

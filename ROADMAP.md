@@ -8,7 +8,7 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
   - Aposta sem valor repete a última; aceitar `metade` e `1k`
   - `/trabalhar`, `/daily` com sequência, `/pix @fulano 100`
   - `/duelo @fulano 200` com `/aceitar` e `/recusar`
-- [ ] **3. Jogos**
+- [x] **3. Jogos**
   - Cassino: `/roleta`, `/blackjack`, `/raspadinha`, `/corrida`
   - Grupo, valendo moedas: `/forca`, `/quiz`, `/anagrama`, `/velha`, `/ppt`, `/bandeira`, `/matematica`, `/charada`, `/adedonha`, `/rankjogos`
 - [ ] **4. Social**

@@ -68,8 +68,32 @@ O resultado dos medidores fica fixo no dia e muda no seguinte.
 | `/trabalhar` | De 50 a 200 moedas, uma vez por hora |
 | `/pix @fulano 100` | Manda moedas para alguém |
 | `/saldo`, `/ricos` | Seu saldo e o top 10 do grupo |
+| `/roleta vermelho 100` | Cor, par ou ímpar pagam 2x. Um número de 0 a 36 paga 36x |
+| `/blackjack 100` | Contra o bot, com `/pedir` e `/parar`. Blackjack paga 2.5x |
+| `/corrida 3 100` | Escolha um cavalo de 1 a 5, paga 4.75x |
+| `/ppt pedra 100` | Pedra, papel e tesoura. Paga 2x, empate devolve |
+| `/raspadinha` | Custa 50, prêmio de até 2.000 |
 
 O valor pode ser `100`, `1k`, `metade` ou `tudo`. Sem valor, repete a última aposta.
+
+**Jogos**
+
+| Comando | O que faz |
+|---|---|
+| `/quiz` | Pergunta com 4 alternativas, uma chance por pessoa |
+| `/forca` | O grupo adivinha a palavra |
+| `/anagrama` | Desembaralhe a palavra |
+| `/bandeira` | De que país é? |
+| `/matematica` | Conta rápida |
+| `/charada` | O que é, o que é? |
+| `/adedonha` | Uma letra e três temas |
+| `/velha @fulano` | Jogo da velha |
+| `/parar` | Encerra o jogo (quem começou, ou um admin) |
+| `/rankjogos` | Quem mais venceu |
+
+As respostas vão sem barra. Roda um jogo por vez em cada grupo. A vitória paga 50 moedas, ou 100 na forca, até 1.000 por pessoa por dia.
+
+O bot só lê mensagens sem barra enquanto há um jogo aberto, e não guarda nenhuma. Para acrescentar perguntas, palavras e charadas, edite `src/games/content.ts`.
 
 **Geral**
 

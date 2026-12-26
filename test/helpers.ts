@@ -22,7 +22,7 @@ let nextGroup = 0;
 export function setup(t: TestContext, participants = PEOPLE) {
   // Um ano por teste: o cooldown é compartilhado, então o relógio não pode voltar.
   const year = 2030 + ++nextGroup;
-  t.mock.timers.enable({ apis: ['Date'], now: new Date(`${year}-12-26T15:00:00Z`) });
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(`${year}-12-26T15:00:00Z`) });
   const chat = `${nextGroup}@g.us`;
   const sent: { text: string; mentions: string[] }[] = [];
   let fetches = 0;
@@ -32,8 +32,8 @@ export function setup(t: TestContext, participants = PEOPLE) {
       fetches++;
       return { id: chat, subject: 'Teste', participants };
     },
-    sendMessage: async (_: string, content: { text: string; mentions?: string[] }) => {
-      sent.push({ text: content.text, mentions: content.mentions ?? [] });
+    sendMessage: async (_: string, content: { text?: string; react?: { text: string }; mentions?: string[] }) => {
+      sent.push({ text: content.text ?? content.react!.text, mentions: content.mentions ?? [] });
     },
   } as unknown as WASocket;
 
@@ -53,9 +53,23 @@ export function setup(t: TestContext, participants = PEOPLE) {
   }
   const tagging = (text: string, ...jids: string[]) => say(text, { contextInfo: { mentionedJid: jids } });
   /** Os próximos sorteios devolvem estes valores, na ordem. */
+  let queue: number[] | undefined;
   const draw = (...values: number[]) => {
-    t.mock.method(rng, 'int', () => values.shift() ?? assert.fail('sorteio a mais'));
+    // Um mock só por teste: empilhar vários faria o último vazar para o teste seguinte.
+    if (!queue) t.mock.method(rng, 'int', () => queue!.shift() ?? assert.fail('sorteio a mais'));
+    queue = values;
   };
-  const wait = (ms: number) => t.mock.timers.setTime(Date.now() + ms);
-  return { say, tagging, draw, wait, chat, sock, fetches: () => fetches, setTime: (value: string) => t.mock.timers.setTime(new Date(`${year}-${value}Z`).getTime()) };
+  const wait = (ms: number) => t.mock.timers.tick(ms);
+  /** Mensagem solta, como numa conversa. Devolve tudo que o bot mandou em resposta. */
+  async function chatter(text: string, person = 1): Promise<string[]> {
+    const before = sent.length;
+    await handleMessage(sock, {
+      key: { remoteJid: chat, participant: `${person}@lid`, id: 'x' },
+      message: { conversation: text },
+      pushName: `Pessoa ${person}`,
+      messageTimestamp: Math.floor(Date.now() / 1000),
+    } as WAMessage);
+    return sent.slice(before).map((message) => message.text);
+  }
+  return { say, tagging, chatter, sent, draw, wait, chat, sock, fetches: () => fetches, setTime: (value: string) => t.mock.timers.setTime(new Date(`${year}-${value}Z`).getTime()) };
 }

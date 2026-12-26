@@ -3,7 +3,9 @@ import { findCommand } from './commands/index.js';
 import { config } from './config.js';
 import { createContext, getText } from './context.js';
 import { store } from './db.js';
+import { isPlaying, playMessage } from './games/engine.js';
 import { getMembers, ownerIsBot } from './members.js';
+import { simplify } from './text.js';
 
 const MAX_AGE_MS = 30_000;
 const DEFAULT_COOLDOWN_MS = 3_000;
@@ -15,19 +17,21 @@ const cooldowns = new Map<string, { until: number; warned: boolean }>();
 const loggedChats = new Set<string>();
 
 export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<void> {
-  const text = getText(msg).trim();
-  if (!config.prefixes.has(text.charAt(0))) return;
-
   const chatId = msg.key.remoteJid;
   if (!chatId || isJidStatusBroadcast(chatId)) return;
+
+  const text = getText(msg).trim();
+  const isCommand = config.prefixes.has(text.charAt(0));
+  // Sem prefixo, só interessa durante um jogo, que é quando as respostas vêm soltas.
+  if (!text || (!isCommand && !isPlaying(chatId))) return;
   if (msg.key.fromMe && !ownerIsBot(sock)) return;
   // Ao reconectar, o WhatsApp entrega o que ficou pendente. Não responde a isso.
   if (Date.now() - toNumber(msg.messageTimestamp) * 1000 > MAX_AGE_MS) return;
 
-  const [typedName = '', ...args] = text.slice(1).trim().toLowerCase().split(/\s+/);
-  const commandName = withoutAccents(typedName);
-  const command = findCommand(commandName);
-  if (!command) return;
+  const [typedName = '', ...args] = text.slice(isCommand ? 1 : 0).trim().toLowerCase().split(/\s+/);
+  const commandName = simplify(typedName);
+  const command = isCommand ? findCommand(commandName) : undefined;
+  if (isCommand && !command) return;
 
   if (!config.allowedChats.has('*') && !config.allowedChats.has(chatId)) {
     await logBlockedChat(sock, chatId);
@@ -37,8 +41,10 @@ export async function handleMessage(sock: WASocket, msg: WAMessage): Promise<voi
   const ctx = createContext(sock, msg, { text, commandName, args });
   if (!ctx) return;
   if (ctx.isGroup) ctx.senderId = await toLid(sock, chatId, ctx.senderId);
+  if (!command) return playMessage(ctx);
+
   const turn = takeTurn(ctx.senderId, command.cooldownMs ?? DEFAULT_COOLDOWN_MS);
-  if (turn === 'warn') await sock.sendMessage(chatId, { react: { text: '⏳', key: msg.key } });
+  if (turn === 'warn') await ctx.react('⏳');
   if (turn !== 'go') return;
 
   if (command.groupOnly && !ctx.isGroup) {
@@ -72,8 +78,6 @@ async function toLid(sock: WASocket, chatId: string, senderId: string): Promise<
   const members = await getMembers(sock, chatId).catch(() => undefined);
   return members?.find(senderId)?.id ?? senderId;
 }
-
-const withoutAccents = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '');
 
 /** `warn` sai uma vez por espera, para quem insiste não fazer o bot mandar mais mensagens. */
 function takeTurn(senderId: string, cooldownMs: number): 'go' | 'warn' | 'ignore' {

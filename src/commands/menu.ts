@@ -5,6 +5,7 @@ import { commands } from './index.js';
 const CATEGORIES: Record<Category, string> = {
   zoeira: '🤪 Zoeira',
   cassino: '🎰 Cassino',
+  jogos: '🎮 Jogos',
   geral: '⚙️ Geral',
 };
 
