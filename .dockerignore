@@ -1,0 +1,10 @@
+# Nada da sessão, dos dados ou das senhas pode ir para a imagem.
+auth*/
+data/
+.env*
+.git/
+node_modules/
+dist/
+test/
+deploy/
+*.md

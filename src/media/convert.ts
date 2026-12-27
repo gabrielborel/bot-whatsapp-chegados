@@ -11,9 +11,14 @@ const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 /** Acima disso o WhatsApp pode não mostrar a figurinha. */
 const MAX_STATIC_BYTES = 100_000;
 const MAX_ANIMATED_BYTES = 500_000;
+const FRAME_BYTES = SIZE * SIZE * 4;
 const FFMPEG_TIMEOUT_MS = 30_000;
 /** Vale para qualquer imagem recebida: uma foto minúscula em bytes pode ser gigante aberta. */
 const MAX_PIXELS = 50_000_000;
+
+// O bot precisa caber em um servidor de 512 MB: menos memória vale mais que velocidade.
+sharp.cache(false);
+sharp.concurrency(1);
 
 export const openImage = (input: Buffer) => sharp(input, { limitInputPixels: MAX_PIXELS });
 
@@ -44,8 +49,12 @@ export async function videoToSticker(input: Buffer): Promise<Buffer | undefined>
     await writeFile(file, input);
     for (const { fps, seconds, quality } of VIDEO_ATTEMPTS) {
       const filter = `fps=${fps},scale=${SIZE}:${SIZE}:force_original_aspect_ratio=decrease,format=rgba,pad=${SIZE}:${SIZE}:-1:-1:color=0x00000000`;
-      const frames = await ffmpeg(['-t', String(seconds), '-i', file, '-an', '-vf', filter, '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1']);
-      const count = Math.floor(frames.length / (SIZE * SIZE * 4));
+      const maxFrames = fps * seconds;
+      const frames = await ffmpeg(
+        ['-threads', '1', '-t', String(seconds), '-i', file, '-an', '-vf', filter, '-frames:v', String(maxFrames), '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
+        maxFrames * FRAME_BYTES,
+      );
+      const count = Math.floor(frames.length / FRAME_BYTES);
       if (count === 0) throw new Error('Vídeo sem imagem');
       const sticker = await sharp(frames, {
         raw: { width: SIZE, height: SIZE * count, channels: 4, pageHeight: SIZE },
@@ -63,7 +72,8 @@ export async function videoToSticker(input: Buffer): Promise<Buffer | undefined>
 /** Figurinha → foto. Das animadas sai o primeiro quadro. */
 export const stickerToImage = (input: Buffer): Promise<Buffer> => openImage(input).png().toBuffer();
 
-function ffmpeg(args: string[]): Promise<Buffer> {
+/** `maxBytes` já é reservado no começo: juntar os pedaços no fim usaria o dobro da memória. */
+function ffmpeg(args: string[], maxBytes: number): Promise<Buffer> {
   // Se o download do ffmpeg falhou no `npm install`, tenta o do sistema.
   const path = bundledFfmpeg as unknown as string | null;
   const command = path && existsSync(path) ? path : 'ffmpeg';
@@ -74,12 +84,13 @@ function ffmpeg(args: string[]): Promise<Buffer> {
       timeout: FFMPEG_TIMEOUT_MS,
       killSignal: 'SIGKILL',
     });
-    const output: Buffer[] = [];
+    const output = Buffer.allocUnsafeSlow(maxBytes);
+    let length = 0;
     let errors = '';
-    child.stdout.on('data', (chunk: Buffer) => output.push(chunk));
+    child.stdout.on('data', (chunk: Buffer) => (length += chunk.copy(output, length)));
     child.stderr.on('data', (chunk: Buffer) => (errors = (errors + chunk).slice(-500)));
     child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve(Buffer.concat(output)) : reject(new Error(`ffmpeg falhou: ${errors.trim() || code}`))));
+    child.on('close', (code) => (code === 0 ? resolve(output.subarray(0, length)) : reject(new Error(`ffmpeg falhou: ${errors.trim() || code}`))));
   });
 }
 

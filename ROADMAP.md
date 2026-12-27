@@ -27,6 +27,7 @@ Cada etapa é entregue e testada antes da próxima. As ideias vêm de bots que j
 - [ ] **7. Rodar 24/7**
   - [x] Serviço com reinício automático e backup diário (`deploy/`)
   - [ ] Chip próprio
-  - [ ] Escolher a máquina e instalar
+  - [x] Escolher o servidor: Fly.io (`deploy/FLY.md`)
+  - [ ] Criar a conta e subir o bot
 
 Fora do roteiro: baixar vídeo e música (quebra toda hora e tem problema de direito autoral) e repostar mensagem apagada (privacidade).

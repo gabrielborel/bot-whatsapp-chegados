@@ -1,0 +1,28 @@
+# Passo a passo em deploy/FLY.md. O nome do app vai na linha de comando, com -a.
+# Cuidado ao mudar região, memória ou disco: passar de US$ 5 no mês cobra o mês inteiro.
+primary_region = "iad"
+kill_signal = "SIGTERM"
+kill_timeout = 10
+# Folga para a figurinha de vídeo, que usa mais memória por alguns segundos.
+swap_size_mb = 512
+
+[env]
+  AUTH_PATH = "/data/auth"
+  DATABASE_PATH = "/data/bot.db"
+  # Se o WhatsApp encerrar a sessão, a máquina para em vez de ficar tentando.
+  LOGOUT_EXIT_CODE = "0"
+
+[mounts]
+  source = "bot_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+
+[[restart]]
+  policy = "on-failure"
+  retries = 10
+
+# Sem [http_service] de propósito: o bot não recebe acessos, e é isso que impede a máquina de dormir.

@@ -7,10 +7,11 @@ O bot precisa de uma máquina **sempre ligada**, com **disco que não é apagado
 | Opção | Bom | Ruim |
 |---|---|---|
 | Computador velho ou Raspberry Pi em casa | Grátis, e o acesso sai da sua internet | Para se faltar luz ou internet |
-| Servidor grátis (Google Cloud e2-micro, Oracle Always Free) | Não depende da sua casa | Pede cartão. As regras mudam: confira na página oficial se o endereço IP é cobrado e se máquina parada é desligada |
+| **[Fly.io](FLY.md)** (recomendado) | Cabe no plano grátis, e o passo a passo está pronto | Pede cartão. Passou de US$ 5 no mês, cobra tudo |
+| Oracle Always Free, máquina E2.1.Micro | Grátis, com 1 GB de memória | Costuma pedir cartão, pode faltar vaga, e máquina pouco usada pode ser desligada |
 | Servidor pago simples | Menos surpresa | Custa todo mês |
 
-As instruções abaixo servem para qualquer Linux com systemd (Ubuntu, Debian, Raspberry Pi OS). Separe pelo menos 1 GB de memória, por causa das figurinhas de vídeo.
+Para o Fly.io, siga o [FLY.md](FLY.md). As instruções abaixo servem para qualquer Linux com systemd (Ubuntu, Debian, Raspberry Pi OS). Separe pelo menos 1 GB de memória, por causa das figurinhas de vídeo.
 
 ## Instalar
 
@@ -76,7 +77,7 @@ sudo systemctl stop whatsapp-bot
 
 ## Se o WhatsApp encerrar a sessão
 
-O serviço para e não tenta de novo, para não piorar. Veja o motivo no `journalctl`. Se for para parear outra vez, apague a pasta `auth/`, rode `npm run dev`, conecte, pare com Ctrl+C e ligue:
+O serviço para e não tenta de novo, para não piorar. Veja o motivo no `journalctl`. A sessão antiga já saiu do caminho, então é só ligar e parear outra vez. Com `PHONE_NUMBER` no `.env`, o código aparece no `journalctl`:
 
 ```bash
 sudo systemctl start whatsapp-bot

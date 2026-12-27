@@ -12,25 +12,24 @@ import { welcome } from './group/moderation.js';
 import { cachedMetadata, forgetGroup } from './members.js';
 import { handleMessage } from './router.js';
 import { setSchedulerSocket } from './scheduler.js';
+import { setAsideSession } from './session.js';
 
 const MAX_RETRY_MS = 60_000;
 const logger = pino({ level: process.env.LOG_LEVEL ?? 'silent' });
 
 /** Nestes casos reconectar não resolve: alguém precisa agir. */
 const FATAL: Record<number, string> = {
-  [DisconnectReason.loggedOut]: 'Sessão encerrada. Apague a pasta auth/ e pareie de novo.',
+  [DisconnectReason.loggedOut]: 'O WhatsApp encerrou a sessão. Ligue o bot de novo para parear outra vez.',
   [DisconnectReason.forbidden]: 'O WhatsApp recusou o acesso. O número pode ter sido banido.',
   [DisconnectReason.connectionReplaced]: 'O bot foi aberto em outro lugar com a mesma sessão. Deixe só um rodando.',
 };
 
-/** O serviço em `deploy/` não reinicia o bot quando ele sai com este código. */
-const FATAL_EXIT_CODE = 2;
 /** Tempo para o Baileys terminar de gravar a sessão no disco. */
 const SAVE_MS = 1_000;
 
 export async function startBot(): Promise<{ stop(): Promise<void> }> {
   // Lida uma vez só: reler do disco ao reconectar poderia pegar um arquivo ainda não salvo.
-  const { state, saveCreds } = await useMultiFileAuthState('auth');
+  const { state, saveCreds } = await useMultiFileAuthState(config.authPath);
   let failures = 0;
   let current: WASocket | undefined;
   let stopping = false;
@@ -83,7 +82,8 @@ export async function startBot(): Promise<{ stop(): Promise<void> }> {
         const fatal = status === undefined ? undefined : FATAL[status];
         if (fatal) {
           console.error(`❌ ${fatal}`);
-          process.exit(FATAL_EXIT_CODE);
+          if (status === DisconnectReason.loggedOut) setAsideSession(config.authPath);
+          process.exit(config.logoutExitCode);
         }
         // 515 é normal: o WhatsApp pede para reabrir a conexão logo após parear.
         const delay = status === DisconnectReason.restartRequired ? 0 : Math.min(1_000 * 2 ** failures++, MAX_RETRY_MS);
